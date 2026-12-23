@@ -14,6 +14,10 @@ cd TeleDriveNew
 
 The APK appears under `android/build/outputs/apk/review/`. The review variant uses release optimizations and a local debug signing key. A local build can have a different signature from the published APK.
 
+For a side-by-side test, run `./gradlew :android:assemblePreview -PsplitAbis=false`. Install the APK in `android/build/outputs/apk/preview/`. **TeleDrive Preview** uses `com.mahadi8e.teledrive.preview` with separate local storage. Sign in again, select the correct drive and restore any existing key before testing encrypted backups. Keep automatic backups active in only one installation to avoid duplicate transfers.
+
+The [APK workflow](../.github/workflows/android-apk.yml) builds and verifies both variants when the version catalog or workflow changes on main. You can also start it in GitHub Actions.
+
 ### Include the FFmpeg audio decoder
 
 The command above uses the standard Android decoders. The published build also includes the optional FFmpeg extension for AC3, EAC3 and DTS. The [build workflow](https://github.com/mahadi8e/TeleDriveNew/blob/ad72446e7edca71b17be02f615af7e1a6b849cce/.github/workflows/android-apk.yml) runs the [decoder build](../.github/actions/build-ffmpeg-decoder/action.yml) first and installs the AAR into the runner’s local Maven repository. With that AAR available, run

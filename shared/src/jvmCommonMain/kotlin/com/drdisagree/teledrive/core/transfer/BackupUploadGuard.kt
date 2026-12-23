@@ -26,7 +26,7 @@ class BackupUploadGuard(
 ) {
     private suspend fun selectedRoots(chatId: Long, source: File): Pair<DriveChannel, List<String>>? {
         val drive = channels.observeChannels().first().firstOrNull { it.chatId == chatId } ?: return null
-        if (drive.needsEncryptionChoice || (drive.encryptUploads && !drive.keyReady)) return null
+        if (!drive.uploadModeReady) return null
         val path = source.canonicalPath
         if (downloads.downloadRoot()?.let { DriveFolderMapper.isInside(path, it.canonicalPath) } == true) {
             return null

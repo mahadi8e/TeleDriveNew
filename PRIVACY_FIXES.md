@@ -15,6 +15,8 @@ The 106.8 MB universal APK works on Android 8.0 or later. One download covers AR
 
 ## Back up your first file
 
+These steps apply to the 1.8.1 download. In [1.8.2](docs/BACKUPS.md#protect-your-files), new drives upload normally with **Encrypt uploads** off. To encrypt your files, turn it on before starting a backup.
+
 1. **Choose a channel.** Use a private Telegram channel that you own. Uploads stop if the channel has other members or a linked discussion group. Create a separate drive if needed.
 2. **Choose encryption.** Open **Settings → Security → Encrypt uploads**. For an existing encrypted drive, restore the key with your original passphrase. Save the passphrase somewhere safe. Uploads pause until the app knows your choice and has any required key.
 3. **Check what Telegram can read.** Choosing **Allow unencrypted uploads** sends future files, names and previews without TeleDrive encryption. Turning encryption on later leaves earlier uploads unchanged.

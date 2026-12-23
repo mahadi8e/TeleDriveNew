@@ -149,12 +149,41 @@ class DriveKeysTest {
         assertThrows(KeyUnavailableException::class.java) { missing.forEncryption(SHARED) }
         assertTrue(emptyStore.isEmpty())
 
-        val off = DriveKeys(wrapped, channels, FakeSettings(UserPreferences()))
-        assertTrue(off.needsEncryptionChoice(NEW))
-        assertEquals(EncryptionDecision.BLOCKED, off.encryptionDecision(NEW))
-        channels.setEncryptUploads(NEW, false)
-        assertFalse(off.needsEncryptionChoice(NEW))
-        assertEquals(EncryptionDecision.PLAINTEXT, off.encryptionDecision(NEW))
+        assertTrue(missing.encryptsUploads(SHARED))
+        assertFalse(missing.encryptsUploads(NEW))
+        assertEquals(EncryptionDecision.PLAINTEXT, missing.encryptionDecision(NEW))
+        channels.setEncryptUploads(NEW, true)
+        assertTrue(missing.encryptsUploads(NEW))
+        assertEquals(EncryptionDecision.BLOCKED, missing.encryptionDecision(NEW))
+        channels.setEncryptUploads(SHARED, false)
+        assertFalse(missing.encryptsUploads(SHARED))
+        assertEquals(EncryptionDecision.PLAINTEXT, missing.encryptionDecision(SHARED))
+        assertTrue(emptyStore.isEmpty())
+    }
+
+    @Test
+    fun `switch changes affect new sends and leave previously encrypted files readable`() = runBlocking {
+        val caption = codec.encode(manifest, encrypt = true, chatId = SHARED)
+        channels.setEncryptUploads(SHARED, false)
+        assertFalse(keys.encryptsUploads(SHARED))
+        keys.requireUploadMode(SHARED, encrypted = false)
+        assertEquals("a.jpg", codec.decode(caption, SHARED)?.name)
+
+        channels.setEncryptUploads(SHARED, true)
+        assertTrue(keys.encryptsUploads(SHARED))
+        assertTrue(runCatching { keys.requireUploadMode(SHARED, encrypted = false) }
+            .exceptionOrNull() is KeyUnavailableException)
+        keys.requireUploadMode(SHARED, encrypted = true)
+    }
+
+    @Test
+    fun `a missing drive is never treated as a new drive`() = runBlocking {
+        val deleted = object : StorageChannelDao by channels {
+            override suspend fun byId(chatId: Long): StorageChannelEntity? = null
+        }
+        val missing = DriveKeys(wrapped, deleted, FakeSettings(UserPreferences()))
+        assertEquals(EncryptionDecision.BLOCKED, missing.encryptionDecision(null))
+        assertEquals(EncryptionDecision.BLOCKED, missing.encryptionDecision(NEW))
     }
 
     @Test

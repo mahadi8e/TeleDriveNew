@@ -16,6 +16,7 @@ import com.drdisagree.teledrive.core.telegram.TelegramFileInfo
 import com.drdisagree.teledrive.core.telegram.TelegramLimits
 import com.drdisagree.teledrive.core.telegram.TelegramUploadEvent
 import com.drdisagree.teledrive.data.local.entity.FileEntity
+import com.drdisagree.teledrive.data.local.entity.StorageChannelEntity
 import com.drdisagree.teledrive.data.local.entity.TransferEntity
 import com.drdisagree.teledrive.data.remote.telegram.ManifestCodec
 import com.drdisagree.teledrive.data.repository.ActiveChannel
@@ -28,7 +29,6 @@ import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.TransferState
 import com.drdisagree.teledrive.domain.model.TransferType
 import com.drdisagree.teledrive.domain.model.UserPreferences
-import com.drdisagree.teledrive.testing.sharedKeyChannels
 import com.drdisagree.teledrive.testing.testDriveKeys
 import com.drdisagree.teledrive.testing.unused
 import java.io.File
@@ -60,6 +60,8 @@ class EncryptedUploadRoundTripTest {
     private val saved = File(workDir, "saved.mp3")
     private val key = ByteArray(32) { it.toByte() }
     private val deleted = mutableListOf<Long>()
+    private var uploadedName = ""
+    private var uploadedCaption = ""
     private var corruptUpload = false
     private var duringUpload: suspend () -> Unit = {}
     private val scheduler = CountingScheduler()
@@ -71,6 +73,32 @@ class EncryptedUploadRoundTripTest {
     }
 
     @Test
+    fun `a new drive uploads the original bytes and name without a key`() = runBlocking {
+        record()
+        transfer("up", TransferType.UPLOAD)
+        val executor = executor(hasKey = false, encrypt = null, sharedKey = false)
+
+        assertEquals(TransferOutcome.Completed, executor.execute(byId("up")))
+        assertArrayEquals(original, uploaded.readBytes())
+        assertEquals(source.name, uploadedName)
+        assertTrue(uploadedCaption.startsWith("td1:"))
+        assertFalse(database.fileDao().byId("f1")!!.isEncrypted)
+    }
+
+    @Test
+    fun `turning off encryption after queueing sends the original even with a saved key`() = runBlocking {
+        record()
+        transfer("up", TransferType.UPLOAD)
+        val executor = executor()
+        database.storageChannelDao().setEncryptUploads(1L, false)
+
+        assertEquals(TransferOutcome.Completed, executor.execute(byId("up")))
+        assertArrayEquals(original, uploaded.readBytes())
+        assertEquals(source.name, uploadedName)
+        assertFalse(database.fileDao().byId("f1")!!.isEncrypted)
+    }
+
+    @Test
     fun `a file uploaded encrypted downloads as the original on the same device`() =
         runBlocking {
             record()
@@ -79,6 +107,9 @@ class EncryptedUploadRoundTripTest {
 
             assertEquals(TransferOutcome.Completed, executor.execute(byId("up")))
             assertTrue(database.fileDao().byId("f1")!!.isEncrypted)
+            assertFalse(original.contentEquals(uploaded.readBytes()))
+            assertTrue(uploadedName.endsWith(".tde"))
+            assertTrue(uploadedCaption.startsWith("tde1:"))
 
             database.fileDao().setLocalPath("f1", null)
             transfer("down", TransferType.DOWNLOAD)
@@ -195,9 +226,19 @@ class EncryptedUploadRoundTripTest {
         assertTrue(!uploaded.exists() && source.exists())
     }
 
-    private fun executor(hasKey: Boolean = true): TransferExecutor {
+    private suspend fun executor(
+        hasKey: Boolean = true,
+        encrypt: Boolean? = true,
+        sharedKey: Boolean = true
+    ): TransferExecutor {
+        database.storageChannelDao().upsert(
+            StorageChannelEntity(
+                chatId = 1, title = "Drive", sharedKey = sharedKey,
+                encryptUploads = encrypt, addedAt = 1, lastOpenedAt = 1
+            )
+        )
         val settings = FakeSettings(
-            UserPreferences(storageChatId = 1, encryptFiles = true, keyBackupCreated = true)
+            UserPreferences(storageChatId = 1, keyBackupCreated = sharedKey)
         )
         val keys = object : WrappedKeyRepository {
             override fun getOrCreate(name: String, sizeBytes: Int) = key
@@ -206,7 +247,7 @@ class EncryptedUploadRoundTripTest {
             override fun exists(name: String) = hasKey
             override fun store(name: String, key: ByteArray) = Unit
         }
-        val driveKeys = testDriveKeys(keys, settings, sharedKeyChannels(setOf(1L)))
+        val driveKeys = testDriveKeys(keys, settings, database.storageChannelDao())
         val codec = ManifestCodec(StreamCrypto(), driveKeys)
         val telegram = object : TelegramClient by unused() {
             override suspend fun getLimits() = TelegramLimits.REGULAR
@@ -219,6 +260,8 @@ class EncryptedUploadRoundTripTest {
                 caption: String,
                 thumbnailPath: String?
             ): Flow<TelegramUploadEvent> {
+                uploadedName = fileName
+                uploadedCaption = caption
                 File(localPath).copyTo(uploaded, overwrite = true)
                 if (corruptUpload) {
                     val bytes = uploaded.readBytes()

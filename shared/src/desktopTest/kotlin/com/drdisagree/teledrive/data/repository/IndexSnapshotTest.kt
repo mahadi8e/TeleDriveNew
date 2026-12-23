@@ -115,10 +115,10 @@ class IndexSnapshotTest {
     }
 
     @Test
-    fun `an undecided drive gets no plaintext snapshot`() = runBlocking {
+    fun `a new drive with encryption off can publish its index`() = runBlocking {
         harness.database.storageChannelDao().setEncryptUploads(TEST_CHAT, null)
         harness.indexSnapshot.refresh(TEST_CHAT, drive(120), emptyList())
-        assertEquals(0, snapshotUploads())
+        assertEquals(1, snapshotUploads())
     }
 
     private fun drive(count: Int) = (1..count).map {

@@ -84,7 +84,7 @@ class BackupRepositoryImpl(
             ) return@withContext false
             val downloads = downloadWriter.downloadRoot()?.let(::pathOf)
             channelRepository.observeChannels().first().any { drive ->
-                !drive.needsEncryptionChoice && (!drive.encryptUploads || drive.keyReady) &&
+                drive.uploadModeReady &&
                         drive.backingUpFolders.any { path ->
                             val dir = File(path)
                             dir.isDirectory && dir.canRead() && !dir.isWithin(downloads)
@@ -102,10 +102,10 @@ class BackupRepositoryImpl(
         }
         val selected = channelRepository.observeChannels().first()
             .filter { it.backingUpFolders.isNotEmpty() }
-        val channels = selected.filter { !it.needsEncryptionChoice && (!it.encryptUploads || it.keyReady) }
+        val channels = selected.filter { it.uploadModeReady }
         if (selected.isNotEmpty() && channels.isEmpty()) {
             return if (trigger == BackupTrigger.MANUAL) AppResult.Failure(
-                AppError.UnsupportedOperation("Choose encryption or restore your key in Settings → Security.")
+                AppError.UnsupportedOperation("Restore your encryption key in Settings → Security.")
             ) else AppResult.Success(null)
         }
         if (channels.isEmpty()) {
@@ -237,7 +237,7 @@ class BackupRepositoryImpl(
                 if (!source.isFile || source.length() <= 0) return@mapNotNull null
                 val drive = current[chatId] ?: return@mapNotNull null
                 val roots = drive.backingUpFolders.filter { isInsideFolder(source.absolutePath, it) }
-                if (roots.isEmpty() || drive.needsEncryptionChoice) return@mapNotNull null
+                if (roots.isEmpty() || !drive.uploadModeReady) return@mapNotNull null
                 val replacing = roots.any { it in drive.replacingBackupFolders } &&
                         backupDao.recordByPath(source.absolutePath, chatId)?.fileId != null
                 registerFile(source, backupFolderIdFor(source, chatId), chatId, replacing)

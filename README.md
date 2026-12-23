@@ -38,7 +38,7 @@ Choose the folders you want to back up, browse photos and files from one place, 
 
 | Setting | What it does |
 | --- | --- |
-| Uploads | Choose encryption per drive. Allowing unencrypted uploads sends readable files, names and previews to Telegram. A later change affects future uploads. |
+| Uploads | In the 1.8.1 download, confirm your choice for each drive. In 1.8.2, new drives start with **Encrypt uploads** off. Telegram can read files, names and previews when it is off. [How the switch works](docs/BACKUPS.md#protect-your-files) |
 | Scheduling | Choose folders, set network and charging rules, and enable automatic backup, then add instant backup if needed. Manual uploads work with automatic backup off. |
 | Local data | Browse the local index while offline. File names and paths are stored in the app’s local database. Keep a separate copy of important originals. |
 

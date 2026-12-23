@@ -1,0 +1,67 @@
+name: TeleDrive Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "gradle/libs.versions.toml"
+      - ".github/workflows/android-apk.yml"
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: review
+            task: assembleReview
+            package: com.mahadi8e.teledrive
+          - variant: preview
+            task: assemblePreview
+            package: com.mahadi8e.teledrive.preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Build FFmpeg audio decoder
+        uses: ./.github/actions/build-ffmpeg-decoder
+      - name: Build universal ${{ matrix.variant }} APK
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:${{ matrix.task }} -PwithFfmpegDecoder -PsplitAbis=false
+      - name: Verify installable APK and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android/build/outputs/apk/${{ matrix.variant }}
+          apk=( *-universal-${{ matrix.variant }}.apk )
+          test "${#apk[@]}" -eq 1
+          test -s "$apk"
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$signer" verify --verbose --print-certs "$apk"
+          "$(dirname "$signer")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='${{ matrix.package }}'" "$RUNNER_TEMP/badging"
+          grep '^native-code:' "$RUNNER_TEMP/badging"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
+          grep -Fx classes.dex "$RUNNER_TEMP/apk-files"
+          grep -E '^lib/arm64-v8a/[^/]+\.so$' "$RUNNER_TEMP/apk-files"
+          sha256sum "$apk" | tee "$apk.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TeleDrive-Android-${{ matrix.variant }}
+          path: |
+            android/build/outputs/apk/${{ matrix.variant }}/*-universal-${{ matrix.variant }}.apk
+            android/build/outputs/apk/${{ matrix.variant }}/*-universal-${{ matrix.variant }}.apk.sha256
+          compression-level: 0
+          if-no-files-found: error

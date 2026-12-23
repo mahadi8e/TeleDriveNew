@@ -1167,10 +1167,10 @@
         <item>Fruit salad</item>
     </string-array>
     <string name="message_remote_logout_unconfirmed">Signed out on this device, but Telegram could not confirm it. Check Telegram Settings, Devices, and end this session there if it is still listed.</string>
-    <string name="settings_drive_choice">Uploads to %1$s are paused. Turn on encryption or restore your key. You can also choose unencrypted uploads below.</string>
+    <string name="settings_uploads_plain">Encryption is off. Telegram can read new files, names and previews.</string>
     <string name="settings_plain_title">Allow unencrypted uploads</string>
     <string name="settings_plain_message">Send future files, names and previews to your Telegram channel %1$s without TeleDrive encryption? Telegram can read this content. Existing encrypted files still require their key.</string>
     <string name="settings_plain_confirm">Allow for this drive</string>
     <string name="settings_drive_destination">Telegram channel %1$s</string>
-    <string name="onboarding_backup_privacy">Your Telegram destination is %1$s. Choose folders below. Before the first upload, open Settings → Security to choose encryption or restore your key.</string>
+    <string name="onboarding_backup_privacy">Your Telegram destination is %1$s. New drives start with encryption off. To encrypt files before uploading, turn on Encrypt uploads in Settings → Security.</string>
 </resources>

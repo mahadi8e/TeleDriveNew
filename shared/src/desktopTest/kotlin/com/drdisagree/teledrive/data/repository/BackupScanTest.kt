@@ -558,6 +558,22 @@ class BackupScanTest {
         assertNotNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
     }
 
+    @Test
+    fun `only encrypted backups require a ready key for the selected drive`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        harness.settings.update { it.copy(onboardingComplete = true, autoBackupEnabled = true) }
+        val locked = backups(null, encryptUploads = true)
+        assertFalse(locked.canStartAutomaticBackup(BackupTrigger.SCHEDULED))
+        assertNull((locked.startBackup(BackupTrigger.SCHEDULED) as AppResult.Success).value)
+        assertTrue(locked.startBackup(BackupTrigger.MANUAL) is AppResult.Failure)
+
+        val restored = backups(null, encryptUploads = true, keyReady = true)
+        assertTrue(restored.canStartAutomaticBackup(BackupTrigger.SCHEDULED))
+        val off = backups(null, encryptUploads = false)
+        assertTrue(off.canStartAutomaticBackup(BackupTrigger.SCHEDULED))
+        assertNotNull((off.startBackup(BackupTrigger.SCHEDULED) as AppResult.Success).value)
+    }
+
     private fun guard() = BackupUploadGuard(
         database.backupDao(), database.fileDao(),
         object : ChannelRepository by unused() {
@@ -625,7 +641,9 @@ class BackupScanTest {
         capturedAt: Long? = null,
         replacing: Boolean = false,
         otherFolders: Map<Long, File> = emptyMap(),
-        pausedChat: Long? = null
+        pausedChat: Long? = null,
+        encryptUploads: Boolean = false,
+        keyReady: Boolean = false
     ) = BackupRepositoryImpl(
         backupDao = database.backupDao(),
         fileDao = database.fileDao(),
@@ -657,7 +675,9 @@ class BackupScanTest {
         conditions = BackupConditions(FakeNetworkMonitor(NetworkStatus.UNMETERED), FakePowerMonitor(true)),
         channelRepository = object : ChannelRepository by unused() {
             override fun observeChannels() = flowOf(
-                (listOf(channel(TEST_CHAT, media, replacing)) +
+                (listOf(channel(TEST_CHAT, media, replacing).copy(
+                    encryptUploads = encryptUploads, keyReady = keyReady
+                )) +
                         otherFolders.map { (chatId, folder) -> channel(chatId, folder, false) })
                     .map { it.copy(backupPaused = it.chatId == pausedChat) }
             )

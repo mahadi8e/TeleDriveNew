@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.core.crypto
 
 import com.drdisagree.teledrive.data.local.dao.StorageChannelDao
+import com.drdisagree.teledrive.data.local.entity.StorageChannelEntity
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,17 +109,14 @@ class DriveKeys(
         }
     }
 
-    // Only a persisted, explicit false authorizes plaintext. A missing row,
-    // a newly discovered drive and a legacy drive with no key scope all wait.
-    suspend fun needsEncryptionChoice(chatId: Long): Boolean {
-        val channel = channelDao.byId(chatId) ?: return true
-        return channel.encryptUploads == null && !usesOwnKey(chatId) && !usesSharedKey(chatId)
-    }
+    // The switch, space estimates and every send use the same per-drive setting.
+    // A new drive defaults to off. Legacy drives with a key scope keep encryption
+    // enabled even if this device has not restored the key yet.
+    private fun StorageChannelEntity.encryptionEnabled(): Boolean =
+        encryptUploads ?: (ownKey || sharedKey || usesOwnKey(chatId) || usesSharedKey(chatId))
 
-    suspend fun encryptsUploads(chatId: Long?): Boolean {
-        val channel = chatId?.let { channelDao.byId(it) } ?: return false
-        return channel.encryptUploads ?: (usesOwnKey(chatId) || usesSharedKey(chatId))
-    }
+    suspend fun encryptsUploads(chatId: Long?): Boolean =
+        chatId?.let { channelDao.byId(it) }?.encryptionEnabled() ?: false
 
     suspend fun keyReady(chatId: Long?): Boolean = when {
         usesOwnKey(chatId) -> exists(chatId)
@@ -139,7 +137,7 @@ class DriveKeys(
      */
     suspend fun encryptionDecision(chatId: Long?): EncryptionDecision {
         val channel = chatId?.let { channelDao.byId(it) } ?: return EncryptionDecision.BLOCKED
-        if (channel.encryptUploads == false) return EncryptionDecision.PLAINTEXT
+        if (!channel.encryptionEnabled()) return EncryptionDecision.PLAINTEXT
         return if (keyReady(chatId)) EncryptionDecision.ENCRYPT else EncryptionDecision.BLOCKED
     }
 

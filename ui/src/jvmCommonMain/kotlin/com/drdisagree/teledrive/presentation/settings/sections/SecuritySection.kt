@@ -1,7 +1,7 @@
 package com.drdisagree.teledrive.presentation.settings.sections
 
 import com.drdisagree.teledrive.presentation.components.ConfirmDialog
-import com.drdisagree.teledrive.resources.settings_drive_choice
+import com.drdisagree.teledrive.resources.settings_uploads_plain
 import com.drdisagree.teledrive.resources.settings_plain_title
 import com.drdisagree.teledrive.resources.settings_plain_message
 import com.drdisagree.teledrive.resources.settings_plain_confirm
@@ -254,12 +254,11 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
             SettingsSwitchRow(
                 icon = Icons.Filled.EnhancedEncryption,
                 title = stringResource(Res.string.settings_encrypt_uploads),
-                subtitle = if (current.needsEncryptionChoice) {
-                    stringResource(Res.string.settings_drive_choice, current.title)
-                } else {
-                    stringResource(Res.string.settings_drive_destination, current.title) + " · " +
-                            stringResource(Res.string.settings_files_sealed_leaving_device)
-                },
+                subtitle = stringResource(Res.string.settings_drive_destination, current.title) + " · " +
+                        stringResource(
+                            if (encrypting) Res.string.settings_files_sealed_leaving_device
+                            else Res.string.settings_uploads_plain
+                        ),
                 checked = encrypting,
                 enabled = !checkingBackup,
                 onChange = { value ->
@@ -269,14 +268,6 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
                         confirmPlaintext = true
                     }
                 }
-            )
-        }
-        add(visible = current.needsEncryptionChoice) {
-            SettingsClickRow(
-                icon = Icons.Filled.Lock,
-                title = stringResource(Res.string.settings_plain_title),
-                subtitle = stringResource(Res.string.settings_drive_destination, current.title),
-                onClick = { confirmPlaintext = true }
             )
         }
         add(visible = encrypting || current.ownKey) {

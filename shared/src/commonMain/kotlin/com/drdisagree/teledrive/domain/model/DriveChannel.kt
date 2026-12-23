@@ -17,9 +17,10 @@ data class DriveChannel(
     val isActive: Boolean,
     val isIndexed: Boolean,
     val lastOpenedAt: Long,
-    val lockedFiles: Int = 0,
-    val needsEncryptionChoice: Boolean = false
+    val lockedFiles: Int = 0
 ) {
+    val uploadModeReady: Boolean
+        get() = !encryptUploads || keyReady
 
     /** The part the user chose, empty for a drive that was never named. */
     val label: String

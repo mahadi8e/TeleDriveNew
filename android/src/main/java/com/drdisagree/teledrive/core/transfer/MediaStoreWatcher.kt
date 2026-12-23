@@ -69,7 +69,7 @@ class MediaStoreWatcher(
                     if (!enabled) flowOf(false)
                     else channels.value.observeChannels().combine(accessChanges) { drives, _ ->
                         drives.any { drive ->
-                            !drive.needsEncryptionChoice && (!drive.encryptUploads || drive.keyReady) &&
+                            drive.uploadModeReady &&
                                     drive.backingUpFolders.any { File(it).run { isDirectory && canRead() } }
                         }
                     }

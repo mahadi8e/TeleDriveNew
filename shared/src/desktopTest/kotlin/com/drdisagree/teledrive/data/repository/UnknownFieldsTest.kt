@@ -67,10 +67,10 @@ class UnknownFieldsTest {
     }
 
     @Test
-    fun `undecided drive publishes neither captions nor folder metadata`() = runBlocking {
+    fun `encrypted drive missing its key publishes neither captions nor folder metadata`() = runBlocking {
         telegram.documents = listOf(document(20, NEWER_CAPTION))
         harness.newSync().fullResync()
-        database.storageChannelDao().setEncryptUploads(TEST_CHAT, null)
+        database.storageChannelDao().setEncryptUploads(TEST_CHAT, true)
         telegram.uploads.clear()
         telegram.editedCaptions.clear()
         assertTrue(!publisher().publish(database.fileDao().byId("f1")!!).isSuccess)

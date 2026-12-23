@@ -69,7 +69,7 @@ class PreviewUploaderTest {
     @Test
     fun `blocked drive cannot send an icon or erase the existing one`() = runBlocking {
         insert("f1", "app.apk", "application/vnd.android.package-archive", icon = "old:500")
-        database.storageChannelDao().setEncryptUploads(TEST_CHAT, null)
+        database.storageChannelDao().setEncryptUploads(TEST_CHAT, true)
         uploader().attach("f1", TEST_CHAT, false, thumbnail.absolutePath, "old:500")
         assertTrue(telegram.uploads.isEmpty())
         assertTrue(telegram.deletedMessages.isEmpty())

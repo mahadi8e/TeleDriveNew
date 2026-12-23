@@ -360,7 +360,6 @@ class ChannelRepositoryImpl(
         backupPaused = backupPaused,
         ownKey = driveKeys.usesOwnKey(chatId),
         keyReady = driveKeys.keyReady(chatId),
-        needsEncryptionChoice = driveKeys.needsEncryptionChoice(chatId),
         encryptUploads = driveKeys.encryptsUploads(chatId),
         photoPath = photoPath?.takeIf { File(it).exists() },
         isActive = chatId == activeId,
