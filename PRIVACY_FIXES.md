@@ -1,8 +1,19 @@
-# TeleDrive 1.8.1 · ব্যক্তিগত ব্যাকআপ
+# TeleDrive ১.৮.১ · বাংলা গাইড
 
-এই আর্কাইভে Android ও ডেস্কটপের সোর্স কোড আছে। Android application ID `com.mahadi8e.teledrive` এবং version code `16`। এটি মূল `com.drdisagree.teledrive` অ্যাপ থেকে আলাদা। একই ID-র আগের ইনস্টলেশন আপডেট করতে সামঞ্জস্যপূর্ণ সাইনিং কী প্রয়োজন। কোনো ব্যক্তিগত Telegram সেশন, API ID, API Hash বা সাইনিং কী এখানে যুক্ত করা হয়নি।
+[**APK ডাউনলোড করুন**](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk) · [রিলিজ নোট](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.1-review.1) · [English](README.md)
 
-## শুরু করার আগে
+Android ৮.০ বা পরের সংস্করণে এই ১০৬.৮ এমবি APK ব্যবহার করা যাবে। ARM64, ARMv7, x86 ও x86_64-এর জন্য একই ফাইল। ডাউনলোড করতে GitHub অ্যাকাউন্ট লাগবে না।
+
+## ইনস্টল ও লগইন
+
+1. ডাউনলোড করা APK খুলে ইনস্টল করুন। অ্যাপটি ফোনে **TeleDrive** নামে দেখা যাবে।
+2. [Telegram-এর API development tools](https://my.telegram.org/apps) থেকে নিজের **API ID** ও **API hash** সংগ্রহ করুন। অ্যাপ খুলে সেগুলো দিয়ে Telegram-এ লগইন করুন।
+3. লগইন কোড, API hash, QR কোড, পাসফ্রেজ বা ব্যক্তিগত ফাইল GitHub-এ শেয়ার করবেন না।
+
+> [!IMPORTANT]
+> এটি টেস্ট কী দিয়ে সাইন করা প্রিভিউ বিল্ড। ফোনে একই প্যাকেজ অন্য কী দিয়ে সাইন করা থাকলে আপডেট আটকে যেতে পারে। পুরোনো অ্যাপ সরানোর আগে স্থানীয় ফাইল ও পাসফ্রেজের নিরাপদ কপি রাখুন। এই সংস্করণের আপডেটের জন্য [TeleDriveNew Releases](https://github.com/mahadi8e/TeleDriveNew/releases) দেখুন। অ্যাপের ভেতরের আপডেট চেক মূল TeleDrive প্রজেক্টে যায়।
+
+## প্রথম ব্যাকআপ
 
 1. Telegram-এ নিজের প্রাইভেট চ্যানেল বেছে নিন। অন্য সদস্য বা লিঙ্ক করা গ্রুপ থাকলে আপলোড বন্ধ হবে। প্রয়োজন হলে আলাদা, শুধু নিজের জন্য একটি ড্রাইভ তৈরি করুন।
 2. **Settings → Security → Encrypt uploads** চালু করুন। আগের ড্রাইভের ক্ষেত্রে একই পাসফ্রেজ দিয়ে এনক্রিপশন কী পুনরুদ্ধার করুন। পাসফ্রেজ নিরাপদে সংরক্ষণ করুন। অজানা সেটিং বা প্রয়োজনীয় কী না থাকলে অ্যাপ আপলোড আটকে দেবে।
@@ -26,12 +37,8 @@
 
 JVM-এ আলাদাভাবে Kotlin কম্পাইলার ও Room KSP ব্যবহার করা হয়েছে। শেয়ার্ড কোড ও ডেটাবেসের ৪০৮টি, Android মডিউলের নির্বাচিত ১৮টি এবং অনবোর্ডিংয়ের ২টি টেস্ট পাস করেছে। কৃত্রিম সংস্করণ ৩০ ডেটাবেসও সফলভাবে খোলা গেছে। Android ও ডেস্কটপ Telegram ক্লায়েন্ট এবং Android-এর ব্যাকগ্রাউন্ড ওয়ার্কারগুলোও আলাদা করে কম্পাইল করা হয়েছে। এই পরীক্ষায় কিছু বিল্ড-জেনারেটেড রিসোর্সের বদলে পরীক্ষার জন্য তৈরি রেফারেন্স ব্যবহার করা হয়েছে।
 
-Gradle-এর প্রয়োজনীয় JDK 25 ডাউনলোড করা যায়নি। পূর্ণ Android বিল্ড, lint, সব UI স্ক্রিন এবং ডিভাইস টেস্ট বাকি আছে। আর্কাইভে APK নেই।
+## প্রকাশিত APK
 
-## বিল্ড পরিবেশে পুনরায় পরীক্ষা
+[GitHub Actions-এ বিল্ড ও যাচাই](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004) সফল হয়েছে। প্যাকেজ `com.mahadi8e.teledrive`, ভার্সন কোড `16`। [সোর্স কোড](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.1-review.1) ও [SHA-256 চেকসাম](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk.sha256) পাওয়া যাবে। সব স্ক্রিন, পূর্ণ lint ও বাস্তব ফোনে লগইন বা ব্যাকআপের পরীক্ষা বাকি আছে।
 
-প্রকল্পের Gradle wrapper, JDK 25 ও Android SDK 37.2 দিয়ে প্রকল্পের মূল ফোল্ডার থেকে চালান।
-
-```sh
-./gradlew :shared:desktopTest :ui:desktopTest :android:testDebugUnitTest :android:lintDebug :android:assembleDebug
-```
+[বিল্ড ও পরীক্ষার নির্দেশিকা](docs/DEVELOPMENT.md)

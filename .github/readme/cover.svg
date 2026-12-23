@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="268" viewBox="0 0 1200 268" role="img" aria-labelledby="title">
+  <title id="title">TeleDriveNew · Android backups in your own Telegram channel</title>
+  <defs>
+    <linearGradient id="night" x1="0" x2="1" y1="0.7" y2="0.25">
+      <stop stop-color="#091831"/><stop offset=".56" stop-color="#0c2650"/><stop offset="1" stop-color="#104676"/>
+    </linearGradient>
+    <linearGradient id="sky" x1=".3" x2=".6" y2="1">
+      <stop stop-color="#70e6ff"/><stop offset=".56" stop-color="#2bb1fa"/><stop offset="1" stop-color="#2280ee"/>
+    </linearGradient>
+    <linearGradient id="folder" x2="0.24" y2="1">
+      <stop stop-color="#89edff"/><stop offset="1" stop-color="#4bbaff"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="#8edaff" opacity=".24"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1200" height="268" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#night)" d="M0 0h1200v268H0z"/>
+    <path fill="url(#grid)" d="M663 0h537v268H663z"/>
+    <g fill="none" stroke="#9edfff" opacity=".11">
+      <circle cx="1051" cy="113" r="134"/><circle cx="1051" cy="113" r="184"/><circle cx="1051" cy="113" r="239"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif">
+      <text x="63" y="130" font-weight="700" font-size="92" letter-spacing="-4" fill="#fff">TeleDrive<tspan fill="#67d8ff">New</tspan></text>
+      <text x="67" y="191" fill="#d5eeff" font-size="32" letter-spacing="-.45">Android backups in your Telegram channel</text>
+    </g>
+    <path d="M816 167c4-74 10-99 54-98 41 0 40 100-10 72-23-12 4-56 115-37" fill="none" stroke="#91e8ff" stroke-width="4" stroke-dasharray="4 11" stroke-linecap="round"/>
+    <g transform="translate(742 132) rotate(-7 65 48)">
+      <path d="M0 13Q0 0 13 0h31q7 0 12 6l10 11h50q14 0 14 13v59q0 13-14 13H13Q0 102 0 89Z" fill="#1682dd"/>
+      <rect x="13" y="23" width="104" height="61" rx="7" fill="#c6f0ff"/>
+      <rect x="7" y="31" width="118" height="62" rx="7" fill="#fff"/>
+      <path d="M0 51q0-12 12-12h113q12 0 10 12l-6 41q-1 10-13 10H13Q0 102 0 89Z" fill="url(#folder)"/>
+      <path d="M16 58h25" fill="none" stroke="#1860a4" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <path d="M965 171a45 45 0 0 1 0-90 75 75 0 0 1 143-3 47 47 0 1 1 12 93Z" fill="url(#sky)" transform="translate(10 9)"/>
+    <path d="m976 118 121-48q8-3 6 6l-20 91q-1 6-8 2l-41-31-22 22-7-27-29-10q-6-2 0-5Z" fill="#fff"/>
+    <path d="m1005 133 80-50-62 58-11 19Z" fill="#afe0ff"/>
+    <path d="m1023 141 62-58-52 55-21 22Z" fill="#67baf4"/>
+    <circle cx="1122" cy="184" r="29" fill="#0c3967"/>
+    <circle cx="1122" cy="184" r="23" fill="#70efd6"/>
+    <path d="m1111 184 8 8 14-16" stroke="#0e4a60" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

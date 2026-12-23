@@ -7,14 +7,14 @@ body:
     attributes:
       label: Before requesting
       options:
-        - label: I searched [existing issues](https://github.com/Mahmud0808/TeleDrive/issues?q=is%3Aissue) and this is not a duplicate
+        - label: I searched [existing issues](https://github.com/mahadi8e/TeleDriveNew/issues?q=is%3Aissue) and this is not a duplicate
           required: true
 
   - type: textarea
     id: problem
     attributes:
       label: What are you trying to do
-      description: Describe the situation rather than the solution. It often has more than one answer.
+      description: Describe your use case without sharing private files or account details.
       placeholder: |
         I watch long videos across several sittings and lose my place every time.
     validations:

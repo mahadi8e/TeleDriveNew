@@ -5,17 +5,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. Filling in the details below
-        saves a round of questions and usually gets the fix out sooner.
+        This report is public. Remove phone numbers, API credentials, login codes,
+        recovery phrases, channel names and private files before posting.
 
   - type: checkboxes
     id: checks
     attributes:
       label: Before reporting
       options:
-        - label: I searched [existing issues](https://github.com/Mahmud0808/TeleDrive/issues?q=is%3Aissue) and this is not a duplicate
+        - label: I searched [existing issues](https://github.com/mahadi8e/TeleDriveNew/issues?q=is%3Aissue) and this is not a duplicate
           required: true
-        - label: I am on the latest [release](https://github.com/Mahmud0808/TeleDrive/releases/latest)
+        - label: I checked the [TeleDriveNew releases](https://github.com/mahadi8e/TeleDriveNew/releases) and identified my version
           required: true
 
   - type: textarea
@@ -63,8 +63,8 @@ body:
     id: version
     attributes:
       label: App version
-      description: Settings, About. Include the ABI you downloaded.
-      placeholder: 1.1, arm64-v8a
+      description: Open Settings → About. Include the version and build type.
+      placeholder: 1.8.1, universal review
     validations:
       required: true
 
@@ -105,13 +105,12 @@ body:
     attributes:
       label: Logs
       description: |
-        Turn on Debug logging in Settings, Advanced, reproduce the problem, then
-        capture a log with an app such as Logcat Reader or LogFox and paste it here.
-        For a crash, the stack trace alone is enough.
+        If helpful, include only the relevant redacted error or stack trace.
+        Leave this blank if you are unsure what to remove.
       render: text
 
   - type: textarea
     id: extra
     attributes:
       label: Screenshots or anything else
-      description: Drag images straight into this box.
+      description: Crop or blur personal information before attaching an image.

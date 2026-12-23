@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and general help
-    url: https://t.me/DrDsProjectsChat
-    about: Ask on Telegram. The issue tracker is for bugs and feature requests.
+  - name: Android APK and installation guide
+    url: https://github.com/mahadi8e/TeleDriveNew#your-first-backup
+    about: Get the verified Android preview and follow the setup instructions.
+  - name: বাংলা নির্দেশিকা
+    url: https://github.com/mahadi8e/TeleDriveNew/blob/main/PRIVACY_FIXES.md
+    about: ইনস্টল, লগইন ও প্রথম ব্যাকআপের ধাপগুলো দেখুন।
   - name: Telegram account or channel problems
     url: https://telegram.org/support
     about: TeleDrive cannot help with account limits, bans or lost channels. Contact Telegram.
