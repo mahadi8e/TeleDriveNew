@@ -2,8 +2,6 @@ name: TeleDrive Android APK
 on:
   push:
     branches: ["build/apk-c34b922"]
-    paths:
-      - .github/workflows/android-apk.yml
 permissions:
   contents: read
 
@@ -14,6 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: c34b9229353e47130d67d851277bba9b22e1d436
           persist-credentials: false
       - uses: actions/setup-java@v6
         with:
