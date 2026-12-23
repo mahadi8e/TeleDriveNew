@@ -38,7 +38,14 @@ jobs:
           test -x "$cli"
           echo "Using $cli"
           "$cli" --install "emulator" "platform-tools" "build-tools;36.0.0" "$IMAGE" > sdk.log 2>&1 || { tail -c 1500 sdk.log; exit 1; }
-          "$(dirname "$cli")/avdmanager" create avd --force --name install16 --package "$IMAGE" --device pixel_6 <<< no
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd="$ANDROID_AVD_HOME/install16.avd"
+          "$(dirname "$cli")/avdmanager" create avd --force --name install16 --path "$avd" --package "$IMAGE" --device pixel_6 <<< no
+          test -s "$avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-36\n' "$avd" > "$ANDROID_AVD_HOME/install16.ini"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x install16
           "$ANDROID_HOME/emulator/emulator" -accel-check
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
@@ -253,7 +260,7 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed)" = 1
           test "$(adb shell getprop ro.build.version.sdk)" = 36
-          test "$(adb shell getprop ro.kernel.qemu)" = 1
+          test "$(adb shell getprop ro.boot.qemu)" = 1
           abis=$(adb shell getprop ro.product.cpu.abilist)
           echo "Android $(adb shell getprop ro.build.version.release), API 36, $abis, page size $(adb shell getconf PAGE_SIZE)" | tee -a "$GITHUB_STEP_SUMMARY"
           pkg=com.mahadi8e.teledrive
@@ -265,12 +272,12 @@ jobs:
           }
           reset_test() {
             adb uninstall "$pkg"
-            test -z "$(adb shell pm list packages "$pkg")"
+            test -z "$(adb shell pm list packages --user 0 "$pkg")"
           }
           success() {
             echo "PASS $*" | tee -a "$GITHUB_STEP_SUMMARY"
           }
-          test -z "$(adb shell pm list packages "$pkg")"
+          test -z "$(adb shell pm list packages --user 0 "$pkg")"
           adb install --no-streaming universal.apk
           verify_installed 1.8.3
           success "Clean universal 1.8.3"
@@ -282,15 +289,6 @@ jobs:
           verify_installed 1.8.3
           success "Same-version 64-bit to universal replacement"
           reset_test
-          if [[ ",$abis," == *,arm64-v8a,* ]]; then
-            for f in universal compact; do
-              adb install --no-streaming --abi arm64-v8a "$f.apk"
-              verify_installed 1.8.3
-              grep -F "primaryCpuAbi=arm64-v8a" installed.txt
-              success "$f with the emulator's ARM64 translation"
-              reset_test
-            done
-          fi
           adb install --no-streaming review.apk
           verify_installed 1.8.1
           if adb install --no-streaming -r universal.apk > mismatch.log 2>&1; then
@@ -305,3 +303,13 @@ jobs:
           adb install --no-streaming universal.apk
           verify_installed 1.8.3
           success "Universal install after removing review build"
+          reset_test
+          if [[ ",$abis," == *,arm64-v8a,* ]]; then
+            for f in universal compact; do
+              adb install --no-streaming --abi arm64-v8a "$f.apk"
+              verify_installed 1.8.3
+              grep -F "primaryCpuAbi=arm64-v8a" installed.txt
+              success "$f with the emulator's ARM64 translation"
+              reset_test
+            done
+          fi
