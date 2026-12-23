@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="40" role="img" aria-label="Download">
+  <style>
+    rect { fill: #edf6ff; stroke: #bfddfb }
+    text { fill: #0659ad; font-family: Arial, Helvetica, sans-serif; font-size: clamp(10px, 16.79vw, 16px); font-weight: bold }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #112940; stroke: #264e73 }
+      text { fill: #8bd5ff }
+    }
+  </style>
+  <rect x="3%" y="1" width="94%" height="38" rx="10"/>
+  <text x="50%" y="51%" text-anchor="middle" dominant-baseline="central">Download</text>
+</svg>

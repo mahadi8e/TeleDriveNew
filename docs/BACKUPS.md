@@ -1,6 +1,6 @@
 # Backups and recovery
 
-[Download and setup](../README.md) · [বাংলা গাইড](../PRIVACY_FIXES.md)
+[Overview](../README.md) · [Privacy guide](../PRIVACY_FIXES.md)
 
 ## Choose the destination
 

@@ -1,44 +1,46 @@
-# TeleDrive ১.৮.১ · বাংলা গাইড
+# TeleDrive 1.8.1 · Setup and privacy guide
 
-[**APK ডাউনলোড করুন**](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk) · [রিলিজ নোট](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.1-review.1) · [English](README.md)
+[Download](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk) · [Release](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.1-review.1) · [Home](README.md)
 
-Android ৮.০ বা পরের সংস্করণে এই ১০৬.৮ এমবি APK ব্যবহার করা যাবে। ARM64, ARMv7, x86 ও x86_64-এর জন্য একই ফাইল। ডাউনলোড করতে GitHub অ্যাকাউন্ট লাগবে না।
+The 106.8 MB universal APK works on Android 8.0 or later. One download covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
 
-## ইনস্টল ও লগইন
+## Install and sign in
 
-1. ডাউনলোড করা APK খুলে ইনস্টল করুন। অ্যাপটি ফোনে **TeleDrive** নামে দেখা যাবে।
-2. [Telegram-এর API development tools](https://my.telegram.org/apps) থেকে নিজের **API ID** ও **API hash** সংগ্রহ করুন। অ্যাপ খুলে সেগুলো দিয়ে Telegram-এ লগইন করুন।
-3. লগইন কোড, API hash, QR কোড, পাসফ্রেজ বা ব্যক্তিগত ফাইল GitHub-এ শেয়ার করবেন না।
+1. Open the downloaded APK and install it. Look for **TeleDrive** on your phone.
+2. Get your own **API ID** and **API hash** from [Telegram’s API development tools](https://my.telegram.org/apps). Enter them in TeleDrive and sign in to Telegram.
+3. Keep login codes, API credentials, QR codes, recovery passphrases and private files out of public issues and screenshots.
 
 > [!IMPORTANT]
-> এটি টেস্ট কী দিয়ে সাইন করা প্রিভিউ বিল্ড। ফোনে একই প্যাকেজ অন্য কী দিয়ে সাইন করা থাকলে আপডেট আটকে যেতে পারে। পুরোনো অ্যাপ সরানোর আগে স্থানীয় ফাইল ও পাসফ্রেজের নিরাপদ কপি রাখুন। এই সংস্করণের আপডেটের জন্য [TeleDriveNew Releases](https://github.com/mahadi8e/TeleDriveNew/releases) দেখুন। অ্যাপের ভেতরের আপডেট চেক মূল TeleDrive প্রজেক্টে যায়।
+> This preview uses a test signing key. Android may reject an update if the installed app uses a different signing key. Save your local files and recovery passphrase before removing an existing installation. Use [TeleDriveNew releases](https://github.com/mahadi8e/TeleDriveNew/releases) for this edition. The in-app update check still points to the original TeleDrive project.
 
-## প্রথম ব্যাকআপ
+## Back up your first file
 
-1. Telegram-এ নিজের প্রাইভেট চ্যানেল বেছে নিন। অন্য সদস্য বা লিঙ্ক করা গ্রুপ থাকলে আপলোড বন্ধ হবে। প্রয়োজন হলে আলাদা, শুধু নিজের জন্য একটি ড্রাইভ তৈরি করুন।
-2. **Settings → Security → Encrypt uploads** চালু করুন। আগের ড্রাইভের ক্ষেত্রে একই পাসফ্রেজ দিয়ে এনক্রিপশন কী পুনরুদ্ধার করুন। পাসফ্রেজ নিরাপদে সংরক্ষণ করুন। অজানা সেটিং বা প্রয়োজনীয় কী না থাকলে অ্যাপ আপলোড আটকে দেবে।
-3. **Allow unencrypted uploads** নিশ্চিত করলে সেই ড্রাইভে ভবিষ্যতের ফাইল ও নাম TeleDrive-এর নিজস্ব এনক্রিপশন ছাড়াই Telegram-এ যাবে। এনক্রিপশন চালু করলে আগের আপলোড নিজে থেকে বদলাবে না।
-4. প্রয়োজনীয় ফোল্ডার ও নেটওয়ার্ক বেছে নিন। **Auto Backup** ও **Instant Backup** আলাদাভাবে চালু করতে হয়। অটো বন্ধ রেখেও **Backup now** বা ম্যানুয়াল আপলোড ব্যবহার করা যায়।
-5. প্রথমে একটি পরীক্ষামূলক ফাইল পাঠিয়ে ডাউনলোড ও পুনরুদ্ধার যাচাই করুন। মূল ফাইল ও পাসফ্রেজের আলাদা নিরাপদ কপি রাখুন।
+1. **Choose a channel.** Use a private Telegram channel that you own. Uploads stop if the channel has other members or a linked discussion group. Create a separate drive if needed.
+2. **Choose encryption.** Open **Settings → Security → Encrypt uploads**. For an existing encrypted drive, restore the key with your original passphrase. Save the passphrase somewhere safe. Uploads pause until the app knows your choice and has any required key.
+3. **Check what Telegram can read.** Choosing **Allow unencrypted uploads** sends future files, names and previews without TeleDrive encryption. Turning encryption on later leaves earlier uploads unchanged.
+4. **Choose folders and network rules.** Enable automatic backup if you want a schedule. Instant backup requires a separate opt-in. With automatic backup off, you can still use **Backup now** or upload files manually.
+5. **Test recovery.** Upload one small file, download it and open it. Keep a separate copy of important originals and your recovery passphrase.
 
-## কোডের পরিবর্তন
+[Backup and recovery details](docs/BACKUPS.md)
 
-- ফাইল, অংশ, প্রিভিউ, ক্যাপশন, কপি, ফোল্ডার ও ইনডেক্স প্রকাশের আগে ড্রাইভের এনক্রিপশন সিদ্ধান্ত পরীক্ষা করা হয়। এনক্রিপ্টেড ড্রাইভে নতুন প্লেইনটেক্সট ইনডেক্স তৈরি হয় না।
-- পুরোনো কিউ থেকেও ব্যাকআপের ফোল্ডার, সেশন ও গন্তব্য মিলতে হয়। Telegram ক্লায়েন্ট চ্যানেলের মালিকানা, প্রাইভেট অবস্থা এবং সদস্যসংখ্যা পরীক্ষা করে। গন্তব্য যাচাই ব্যর্থ হলে অন্য চ্যানেলে পাঠানো হয় না।
-- পরিবর্তিত ফাইল স্ক্যান করার সময় পুরোনো ব্যাকআপ ট্র্যাশে যায় না। প্রতিস্থাপনের আগে সার্ভারে পাঠানো অংশের আকার ও শুরুর নমুনা যাচাই করা হয়। এটি প্রতিটি বাইট পুনরায় ডাউনলোড করে তুলনা করে না। যাচাই অসম্পূর্ণ হলে পুরোনো কপি রাখা হয়।
-- অটো বন্ধ করলে অসমাপ্ত স্বয়ংক্রিয় কাজ থামানো হয়। ইতিমধ্যে Telegram যে ডেটা পেয়েছে তা প্রত্যাহারের নিশ্চয়তা নেই। কিউতে ১৯৯, ২০০ ও ২০১টি অপেক্ষমাণ অটো ব্যাকআপের পরেও ম্যানুয়াল আপলোড খোঁজার পরীক্ষা যুক্ত করা হয়েছে।
-- চার্জ, কম ব্যাটারি, নেটওয়ার্ক ও ফোল্ডারের অবস্থা পরীক্ষা করা হয়। Unmetered বলতে Android যে সংযোগে ডেটা খরচের সীমা দেখায় না সেটি বোঝায়। ব্যাকআপ বন্ধ থাকলেও Telegram সিঙ্ক, নিজে শুরু করা কাজ ও রক্ষণাবেক্ষণ চলতে পারে।
-- Android-এ লগইনের QR লিংক অন্য অ্যাপে পাঠানো বন্ধ করা হয়েছে। অন্য লগইন করা ডিভাইস দিয়ে QR স্ক্যান করা যায়। সংবেদনশীল স্ক্রিন, লগইনের কোড ও API Hash আড়াল করা হয়েছে। নতুন ডিবাগ লগ ফাইলে সরাসরি মেসেজ বা স্ট্যাক ট্রেস রাখা হয় না।
-- Room schema 30 ও 29 থেকে 30-এর মাইগ্রেশন রাখা হয়েছে। ডাউনলোড ফোল্ডার বাদ দেওয়া, ক্যাপশনের পরিবর্তন সংরক্ষণ এবং অসমাপ্ত ফাইলের অংশ যাচাইও রাখা হয়েছে।
+## How the backup checks work
 
-## সীমা ও যাচাই
+- **Encryption.** TeleDrive checks the drive’s settings before sending files, file parts, previews, captions, copies, folders or indexes. Encrypted drives no longer publish a new plaintext index.
+- **Destination.** Queued work must match the backup folder, session and destination. The Telegram client checks channel ownership, privacy and membership. If a check fails, the upload pauses instead of switching channels.
+- **File replacement.** Scanning a changed file leaves the previous backup in place. Before replacing it, the app checks the size and a sample from the start of the uploaded parts. If verification is incomplete, the app keeps the previous copy.
+- **Stopping backups.** Turning off automatic backup stops unfinished automatic jobs. Data that Telegram already received may remain there. Manual transfers, sync and maintenance can still run.
+- **Background work.** The app checks charging, low battery, network and folder conditions. Android determines whether a connection counts as unmetered.
+- **Sign-in and logs.** Android keeps the sign-in QR link inside the app. You can scan it from a device already signed in to Telegram. The app masks sensitive screens, login codes and the API hash. New debug log files omit raw messages and stack traces.
+- **Storage.** The app retains Room schema 30 and the migration from 29 to 30. It also preserves download-folder exclusions, caption changes and checks for incomplete file parts.
 
-পরীক্ষায় ব্যবহৃত সব ফাইল ও Telegram ক্লায়েন্টের উত্তর কৃত্রিম। ব্যাকআপের কোডে Telegram ছাড়া অন্য কোনো আপলোড গন্তব্য পাওয়া যায়নি। আপডেট খোঁজার জন্য আলাদা GitHub অনুরোধ আছে। Settings থেকে স্বয়ংক্রিয় আপডেট চেক বন্ধ করা যায়। সরাসরি নেটওয়ার্ক ট্র্যাফিক, বাস্তব Telegram অ্যাকাউন্ট বা ফোনের ব্যাটারি খরচ পরীক্ষা করা হয়নি।
+## Verification and limits
 
-JVM-এ আলাদাভাবে Kotlin কম্পাইলার ও Room KSP ব্যবহার করা হয়েছে। শেয়ার্ড কোড ও ডেটাবেসের ৪০৮টি, Android মডিউলের নির্বাচিত ১৮টি এবং অনবোর্ডিংয়ের ২টি টেস্ট পাস করেছে। কৃত্রিম সংস্করণ ৩০ ডেটাবেসও সফলভাবে খোলা গেছে। Android ও ডেস্কটপ Telegram ক্লায়েন্ট এবং Android-এর ব্যাকগ্রাউন্ড ওয়ার্কারগুলোও আলাদা করে কম্পাইল করা হয়েছে। এই পরীক্ষায় কিছু বিল্ড-জেনারেটেড রিসোর্সের বদলে পরীক্ষার জন্য তৈরি রেফারেন্স ব্যবহার করা হয়েছে।
+The backup code review identified Telegram as the upload destination. The app separately contacts GitHub for update checks, which you can disable in Settings. These checks used synthetic files and simulated Telegram responses. Live network traffic, real Telegram accounts and phone battery use have not been tested.
 
-## প্রকাশিত APK
+The isolated JVM checks passed 408 shared and database tests, 18 selected Android module tests and 2 onboarding tests. Queue tests covered manual uploads behind 199, 200 and 201 automatic jobs. A synthetic version 30 database opened successfully. The Android and desktop Telegram clients and Android background workers also compiled separately. Some checks used test substitutes for generated resources.
 
-[GitHub Actions-এ বিল্ড ও যাচাই](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004) সফল হয়েছে। প্যাকেজ `com.mahadi8e.teledrive`, ভার্সন কোড `16`। [সোর্স কোড](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.1-review.1) ও [SHA-256 চেকসাম](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk.sha256) পাওয়া যাবে। সব স্ক্রিন, পূর্ণ lint ও বাস্তব ফোনে লগইন বা ব্যাকআপের পরীক্ষা বাকি আছে।
+## Published build
 
-[বিল্ড ও পরীক্ষার নির্দেশিকা](docs/DEVELOPMENT.md)
+The [Android build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004) verified the APK signature and package name. The package is `com.mahadi8e.teledrive`, version code `16`. Full lint, all UI screens, sign-in and a real backup on a physical phone still need testing.
+
+[Source](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.1-review.1) · [SHA-256](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk.sha256) · [Build](docs/DEVELOPMENT.md)

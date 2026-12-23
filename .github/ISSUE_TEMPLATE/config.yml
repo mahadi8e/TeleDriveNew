@@ -3,9 +3,9 @@ contact_links:
   - name: Android APK and installation guide
     url: https://github.com/mahadi8e/TeleDriveNew#your-first-backup
     about: Get the verified Android preview and follow the setup instructions.
-  - name: বাংলা নির্দেশিকা
+  - name: Setup and privacy guide
     url: https://github.com/mahadi8e/TeleDriveNew/blob/main/PRIVACY_FIXES.md
-    about: ইনস্টল, লগইন ও প্রথম ব্যাকআপের ধাপগুলো দেখুন।
+    about: Learn how to sign in, choose a channel and make your first encrypted backup.
   - name: Telegram account or channel problems
     url: https://telegram.org/support
     about: TeleDrive cannot help with account limits, bans or lost channels. Contact Telegram.

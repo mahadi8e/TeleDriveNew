@@ -1,6 +1,6 @@
 # Developing TeleDriveNew
 
-[Android download and setup](../README.md) · [বাংলা গাইড](../PRIVACY_FIXES.md) · [CI build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004)
+[Overview](../README.md) · [Privacy](../PRIVACY_FIXES.md) · [CI build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004)
 
 ## Android
 
