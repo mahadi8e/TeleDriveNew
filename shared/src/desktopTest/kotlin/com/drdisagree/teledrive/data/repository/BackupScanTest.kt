@@ -1,0 +1,699 @@
+package com.drdisagree.teledrive.data.repository
+
+import org.junit.Assert.assertFalse
+import com.drdisagree.teledrive.core.transfer.BackupUploadGuard
+import com.drdisagree.teledrive.core.transfer.UploadCheck
+import com.drdisagree.teledrive.domain.repository.TrashRepository
+import com.drdisagree.teledrive.core.network.NetworkStatus
+import com.drdisagree.teledrive.core.transfer.BackupConditions
+import com.drdisagree.teledrive.core.transfer.FakeNetworkMonitor
+import com.drdisagree.teledrive.core.transfer.FakePowerMonitor
+import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.dispatchers.DispatcherProvider
+import com.drdisagree.teledrive.core.files.AppStoragePaths
+import com.drdisagree.teledrive.core.files.DownloadWriter
+import com.drdisagree.teledrive.core.files.Hashing
+import com.drdisagree.teledrive.core.files.StorageInspector
+import com.drdisagree.teledrive.core.media.MediaInfo
+import com.drdisagree.teledrive.core.media.MediaMetadataExtractor
+import com.drdisagree.teledrive.core.telegram.TelegramClient
+import com.drdisagree.teledrive.core.telegram.TelegramLimits
+import com.drdisagree.teledrive.core.crypto.SecureFileDeleter
+import com.drdisagree.teledrive.core.crypto.StreamCrypto
+import com.drdisagree.teledrive.core.transfer.CountingBackupSessionTracker
+import com.drdisagree.teledrive.core.transfer.MissingSourceCleaner
+import com.drdisagree.teledrive.core.transfer.PartUploader
+import com.drdisagree.teledrive.core.transfer.TransferScheduler
+import com.drdisagree.teledrive.data.local.entity.BackupRecordEntity
+import com.drdisagree.teledrive.data.local.entity.FileEntity
+import com.drdisagree.teledrive.data.remote.telegram.ManifestCodec
+import com.drdisagree.teledrive.domain.model.BackupSessionStatus
+import com.drdisagree.teledrive.domain.model.BackupState
+import com.drdisagree.teledrive.domain.model.BackupTrigger
+import com.drdisagree.teledrive.domain.model.DriveChannel
+import com.drdisagree.teledrive.domain.model.Exclusion
+import com.drdisagree.teledrive.domain.model.ExclusionType
+import com.drdisagree.teledrive.domain.model.PendingUploads
+import com.drdisagree.teledrive.domain.model.TransferState
+import com.drdisagree.teledrive.domain.model.FileCategory
+import com.drdisagree.teledrive.domain.repository.ChannelRepository
+import com.drdisagree.teledrive.domain.repository.ExclusionRepository
+import com.drdisagree.teledrive.domain.repository.FileRepository
+import com.drdisagree.teledrive.domain.usecase.DecideBackupActionUseCase
+import com.drdisagree.teledrive.domain.usecase.EvaluateExclusionsUseCase
+import com.drdisagree.teledrive.domain.usecase.ValidateUploadUseCase
+import com.drdisagree.teledrive.testing.testDriveKeys
+import com.drdisagree.teledrive.testing.unused
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackupScanTest {
+
+    private val harness = SyncHarness()
+    private val database = harness.database
+    private val root: File = Files.createTempDirectory("storage").toFile()
+    private val media = File(root, "WhatsApp/Media").apply { mkdirs() }
+    private val downloads = File(media, "TeleDrive")
+    private var kicks = 0
+
+    @After
+    fun tearDown() {
+        harness.close()
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun `a scan creates drive folders only for files it backs up`() = runBlocking {
+        File(media, "Images").mkdirs()
+        File(media, "Images/a.jpg").writeText("a")
+        File(media, "Private").mkdirs()
+        File(media, "Private/b.jpg").writeText("b")
+
+        backups(exclude = File(media, "Private").absolutePath).startBackup(BackupTrigger.MANUAL)
+
+        val names = database.folderDao().allFolders(TEST_CHAT).map { it.name }
+        assertTrue(names.any { it.endsWith("Images") })
+        assertTrue(names.none { "Private" in it })
+    }
+
+    @Test
+    fun `last backup time belongs to the drive it was made for`() = runBlocking {
+        val backupDao = database.backupDao()
+        backupDao.upsertRecord(BackupRecordEntity("r1", "/a", null, 1, 1, null, backedUpAt = 100, chatId = TEST_CHAT))
+        backupDao.upsertRecord(BackupRecordEntity("r2", "/b", null, 1, 1, null, backedUpAt = 500, chatId = OTHER_CHAT))
+        assertEquals(100L, backupDao.observeLastBackupAt(TEST_CHAT).first())
+        assertEquals(500L, backupDao.observeLastBackupAt(OTHER_CHAT).first())
+    }
+
+    @Test
+    fun `canceling a backup removes the empty folders it created`() = runBlocking {
+        File(media, "Images").mkdirs()
+        File(media, "Images/a.jpg").writeText("a")
+        val repository = backups(exclude = null)
+        val sessionId = (repository.startBackup(BackupTrigger.MANUAL) as AppResult.Success).value!!
+        assertTrue(database.folderDao().allFolders(TEST_CHAT).isNotEmpty())
+
+        repository.cancelBackup(sessionId)
+
+        assertTrue(database.folderDao().allFolders(TEST_CHAT).isEmpty())
+        assertTrue(database.folderDao().pendingPublishCount() > 0)
+    }
+
+    @Test
+    fun `a scan backs up the folders of drives that are not selected`() = runBlocking {
+        val photos = File(root, "DCIM/Camera").apply { mkdirs() }
+        val photo = File(photos, "p.jpg").apply { writeText("p") }
+        File(media, "a.jpg").writeText("a")
+
+        backups(exclude = null, otherFolders = mapOf(OTHER_CHAT to photos))
+            .startBackup(BackupTrigger.MANUAL)
+
+        assertNotNull(database.fileDao().byLocalPath(photo.absolutePath, OTHER_CHAT))
+        assertNull(database.fileDao().byLocalPath(photo.absolutePath, TEST_CHAT))
+        assertNotNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `a drive's exclusions do not apply to another drive's folders`() = runBlocking {
+        val photos = File(root, "DCIM/Camera").apply { mkdirs() }
+        val photo = File(photos, "p.jpg").apply { writeText("p") }
+
+        backups(exclude = photos.absolutePath, otherFolders = mapOf(OTHER_CHAT to photos))
+            .startBackup(BackupTrigger.MANUAL)
+
+        assertNotNull(database.fileDao().byLocalPath(photo.absolutePath, OTHER_CHAT))
+    }
+
+    @Test
+    fun `adding an exclusion cancels the queued backups it matches`() = runBlocking {
+        val private = File(media, "Private").apply { mkdirs() }
+        File(private, "b.jpg").writeText("b")
+        File(media, "a.jpg").writeText("a")
+        val sessionId = (backups(exclude = null).startBackup(BackupTrigger.MANUAL) as AppResult.Success).value!!
+
+        ExclusionRepositoryImpl(
+            database.exclusionDao(),
+            ActiveChannel(harness.settings),
+            transfers(),
+            EvaluateExclusionsUseCase()
+        ).add(ExclusionType.FOLDER_PATH, private.absolutePath)
+
+        val states = database.transferDao().bySession(sessionId).associate { it.displayName to it.state }
+        assertEquals(TransferState.CANCELLED, states["b.jpg"])
+        assertEquals(TransferState.QUEUED, states["a.jpg"])
+    }
+
+    @Test
+    fun `a queued backup whose file was deleted is removed with its transfer`() = runBlocking {
+        val gone = File(media, "gone.jpg").apply { writeText("g") }
+        File(media, "kept.jpg").writeText("k")
+        val sessionId = (backups(exclude = null).startBackup(BackupTrigger.MANUAL) as AppResult.Success).value!!
+        val goneId = database.fileDao().byLocalPath(gone.absolutePath, TEST_CHAT)!!.id
+        gone.delete()
+
+        val result = (transfers().enqueuePendingUploads() as AppResult.Success).value
+
+        assertEquals(1, result.removed)
+        assertNull(database.fileDao().byId(goneId))
+        val names = database.transferDao().bySession(sessionId).map { it.displayName }
+        assertEquals(listOf("kept.jpg"), names)
+    }
+
+    @Test
+    fun `a file on a folder that is no longer there is kept`() = runBlocking {
+        val drive = File(media, "USB").apply { mkdirs() }
+        val photo = File(drive, "p.jpg").apply { writeText("p") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val fileId = database.fileDao().byLocalPath(photo.absolutePath, TEST_CHAT)!!.id
+        drive.deleteRecursively()
+
+        transfers().enqueuePendingUploads()
+
+        assertNotNull(database.fileDao().byId(fileId))
+    }
+
+    @Test
+    fun `a pending file in a folder that is gone is reported and kept`() = runBlocking {
+        val drive = File(media, "USB").apply { mkdirs() }
+        val photo = File(drive, "p.jpg").apply { writeText("p") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val fileId = localOnly(photo)
+        drive.deleteRecursively()
+
+        val result = (transfers().enqueuePendingUploads() as AppResult.Success).value
+
+        assertEquals(PendingUploads(queued = 0, unavailable = 1), result)
+        assertNotNull(database.fileDao().byId(fileId))
+        assertEquals(1, transfers().unavailablePendingCount(TEST_CHAT))
+
+        drive.mkdirs()
+        photo.writeText("p")
+        assertEquals(0, transfers().unavailablePendingCount(TEST_CHAT))
+    }
+
+    @Test
+    fun `a pending file saved with no size is measured again and queued`() = runBlocking {
+        val photo = File(media, "s.jpg").apply { writeText("size") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val fileId = localOnly(photo)
+        database.fileDao().setSize(fileId, 0)
+
+        val result = (transfers().enqueuePendingUploads() as AppResult.Success).value
+
+        assertEquals(PendingUploads(queued = 1), result)
+        assertEquals(photo.length(), database.fileDao().byId(fileId)!!.sizeBytes)
+    }
+
+    @Test
+    fun `a pending file that became empty is removed from the list and kept on disk`() = runBlocking {
+        val photo = File(media, "e.jpg").apply { writeText("e") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val fileId = localOnly(photo)
+        photo.writeText("")
+
+        val result = (transfers().enqueuePendingUploads() as AppResult.Success).value
+
+        assertEquals(PendingUploads(queued = 0, removed = 1), result)
+        assertNull(database.fileDao().byId(fileId))
+        assertTrue(photo.exists())
+    }
+
+    @Test
+    fun `a paused drive is skipped and keeps its folders`() = runBlocking {
+        val photos = File(root, "DCIM/Camera").apply { mkdirs() }
+        val photo = File(photos, "p.jpg").apply { writeText("p") }
+
+        backups(exclude = null, otherFolders = mapOf(OTHER_CHAT to photos), pausedChat = OTHER_CHAT)
+            .startBackup(BackupTrigger.MANUAL)
+
+        assertNull(database.fileDao().byLocalPath(photo.absolutePath, OTHER_CHAT))
+    }
+
+    @Test
+    fun `queueing files that are already queued still wakes the queue`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val fileId = database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT)!!.id
+        val before = kicks
+
+        transfers().enqueueBackupBatch(listOf(fileId), "later")
+
+        assertEquals(before + 1, kicks)
+    }
+
+    @Test
+    fun `a backed up photo is dated by when it was taken, not when the file was written`() =
+        runBlocking {
+            val photo = File(media, "old.jpg").apply { writeText("a") }
+            val taken = 1_683_000_000_000L
+
+            backups(exclude = null, capturedAt = taken).startBackup(BackupTrigger.MANUAL)
+
+            val entity = database.fileDao().byLocalPath(photo.absolutePath, TEST_CHAT)!!
+            assertEquals(taken, entity.createdAt)
+            assertEquals(photo.lastModified(), entity.modifiedAt)
+        }
+
+    @Test
+    fun `a different file at a backed up path keeps the old backup and gets a numbered name`() =
+        runBlocking {
+            val path = File(media, "doc.pdf").apply { writeText("first") }
+            backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+            val old = database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT)!!
+            markBackedUp(old.id, path)
+
+            path.delete()
+            path.writeText("a different document")
+            backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+
+            val kept = database.fileDao().byId(old.id)!!
+            assertEquals(10L, kept.messageId)
+            assertEquals("doc.pdf", kept.name)
+            assertNull(kept.localPath)
+            val added = database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT)!!
+            assertNotEquals(old.id, added.id)
+            assertEquals("doc (1).pdf", added.name)
+            assertNull(added.messageId)
+        }
+
+    @Test
+    fun `a changed file keeps its name and preserves the original while queued`() =
+        runBlocking {
+            val path = File(media, "doc.pdf").apply { writeText("first") }
+            backups(exclude = null, replacing = true).startBackup(BackupTrigger.MANUAL)
+            val old = database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT)!!
+            markBackedUp(old.id, path)
+
+            path.delete()
+            path.writeText("a different document")
+            backups(exclude = null, replacing = true).startBackup(BackupTrigger.MANUAL)
+
+            val trashed = database.fileDao().byId(old.id)!!
+            assertNull(trashed.trashedAt)
+            assertNull(trashed.localPath)
+            val added = database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT)!!
+            assertNotEquals(old.id, added.id)
+            assertEquals("doc.pdf", added.name)
+            assertTrue(path.exists())
+        }
+
+    @Test
+    fun `an unchanged backed up file is not uploaded again`() = runBlocking {
+        val path = File(media, "doc.pdf").apply { writeText("first") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val old = database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT)!!
+        markBackedUp(old.id, path)
+
+        assertEquals(
+            AppResult.Success(null),
+            backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        )
+        assertEquals(old.id, database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT)!!.id)
+    }
+
+    @Test
+    fun `a touched file whose record lacks a hash is not uploaded again`() = runBlocking {
+        val path = File(media, "big.mkv").apply { writeText("same bytes") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val old = database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT)!!
+        markBackedUp(old.id, path)
+        database.fileDao().setContentHash(old.id, Hashing.sha256(path)!!)
+        val record = database.backupDao().recordByPath(path.absolutePath, TEST_CHAT)!!
+        database.backupDao().upsertRecord(record.copy(contentHash = null))
+        path.setLastModified(path.lastModified() + 60_000)
+
+        assertEquals(
+            AppResult.Success(null),
+            backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        )
+        val refreshed = database.backupDao().recordByPath(path.absolutePath, TEST_CHAT)!!
+        assertEquals(path.lastModified(), refreshed.modifiedAt)
+        assertNotNull(refreshed.contentHash)
+    }
+
+    @Test
+    fun `an upload with the same name and content in the matching folder is linked`() = runBlocking {
+        val first = File(media, "first.jpg").apply { writeText("first") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val firstFile = database.fileDao().byLocalPath(first.absolutePath, TEST_CHAT)!!
+        markBackedUp(firstFile.id, first)
+        val folderId = firstFile.folderId
+        val path = File(media, "photo.jpg").apply { writeText("pixels") }
+        database.fileDao().upsert(remoteCopy(path, name = "photo.jpg", folderId = folderId))
+
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+
+        assertEquals(path.absolutePath, database.fileDao().byId("remote")!!.localPath)
+    }
+
+    @Test
+    fun `an upload with the same content under another name is not linked`() = runBlocking {
+        val first = File(media, "first.jpg").apply { writeText("first") }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val firstFile = database.fileDao().byLocalPath(first.absolutePath, TEST_CHAT)!!
+        markBackedUp(firstFile.id, first)
+        val folderId = firstFile.folderId
+        val path = File(media, "photo.jpg").apply { writeText("pixels") }
+        database.fileDao().upsert(remoteCopy(path, name = "photo (1).jpg", folderId = folderId))
+
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+
+        assertNull(database.fileDao().byId("remote")!!.localPath)
+        assertNotNull(database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `an upload with the same name and content in another folder is not linked`() = runBlocking {
+        val path = File(media, "photo.jpg").apply { writeText("pixels") }
+        database.fileDao().upsert(remoteCopy(path, name = "photo.jpg", folderId = null))
+
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+
+        assertNull(database.fileDao().byId("remote")!!.localPath)
+        assertNotNull(database.fileDao().byLocalPath(path.absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `files saved by TeleDrive downloads are not backed up`() = runBlocking {
+        val kept = File(media, "a.jpg").apply { writeText("a") }
+        val downloaded = File(downloads, "Docs/b.pdf").apply { parentFile.mkdirs(); writeText("b") }
+        File(downloads, "c.pdf").writeText("c")
+
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+
+        assertNotNull(database.fileDao().byLocalPath(kept.absolutePath, TEST_CHAT))
+        assertNull(database.fileDao().byLocalPath(downloaded.absolutePath, TEST_CHAT))
+        assertNull(database.fileDao().byLocalPath(File(downloads, "c.pdf").absolutePath, TEST_CHAT))
+        assertTrue(database.folderDao().allFolders(TEST_CHAT).none { it.name == "TeleDrive" || it.name == "Docs" })
+    }
+
+    @Test
+    fun `a backup folder inside the TeleDrive downloads is skipped`() = runBlocking {
+        val music = File(downloads, "Music").apply { mkdirs() }
+        val song = File(music, "s.mp3").apply { writeText("s") }
+        File(media, "a.jpg").writeText("a")
+
+        backups(exclude = null, otherFolders = mapOf(OTHER_CHAT to music)).startBackup(BackupTrigger.MANUAL)
+
+        assertNull(database.fileDao().byLocalPath(song.absolutePath, OTHER_CHAT))
+        assertNotNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `a folder that only shares the TeleDrive downloads prefix is backed up`() = runBlocking {
+        val similar = File(media, "TeleDriveOld/a.jpg").apply { parentFile.mkdirs(); writeText("a") }
+
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+
+        assertNotNull(database.fileDao().byLocalPath(similar.absolutePath, TEST_CHAT))
+    }
+
+    private fun remoteCopy(source: File, name: String, folderId: String?) = FileEntity(
+        id = "remote",
+        folderId = folderId,
+        name = name,
+        sizeBytes = source.length(),
+        mimeType = "image/jpeg",
+        category = FileCategory.IMAGE,
+        localPath = null,
+        contentHash = Hashing.sha256(source),
+        chatId = TEST_CHAT,
+        messageId = 7,
+        remoteFileId = "r7",
+        remoteUniqueId = "u7",
+        backupState = BackupState.BACKED_UP,
+        createdAt = 1,
+        modifiedAt = 1,
+        addedAt = 1
+    )
+
+    private suspend fun markBackedUp(fileId: String, source: File) {
+        database.backupDao().activeSession()?.let {
+            database.backupDao().setSessionStatus(it.id, BackupSessionStatus.COMPLETED, 1)
+        }
+        database.fileDao().setRemoteMapping(
+            id = fileId,
+            chatId = TEST_CHAT,
+            messageId = 10,
+            remoteFileId = "r10",
+            remoteUniqueId = "u10",
+            state = BackupState.BACKED_UP,
+            encrypted = false,
+            iconFileId = null
+        )
+        database.backupDao().upsertRecord(
+            BackupRecordEntity(
+                id = "record",
+                sourcePath = source.absolutePath,
+                fileId = fileId,
+                sizeBytes = source.length(),
+                modifiedAt = source.lastModified(),
+                contentHash = Hashing.sha256(source),
+                backedUpAt = 1,
+                chatId = TEST_CHAT
+            )
+        )
+    }
+
+    private suspend fun localOnly(file: File): String {
+        val id = database.fileDao().byLocalPath(file.absolutePath, TEST_CHAT)!!.id
+        database.transferDao().deleteForFiles(listOf(id))
+        database.fileDao().setBackupState(id, BackupState.FAILED)
+        return id
+    }
+
+    private fun transfers() = TransferRepositoryImpl(
+        transferDao = database.transferDao(),
+        fileDao = database.fileDao(),
+        telegramClient = object : TelegramClient by unused() {
+            override suspend fun getLimits() = TelegramLimits.REGULAR
+        },
+        transferScheduler = object : TransferScheduler {
+            override fun kick(allowMetered: Boolean) {
+                kicks++
+            }
+
+            override fun rekick(allowMetered: Boolean) = kick(allowMetered)
+        },
+        settingsRepository = harness.settings,
+        validateUpload = ValidateUploadUseCase(),
+        driveKeys = harness.driveKeys,
+        storageInspector = StorageInspector(paths),
+        backupSessionTracker = CountingBackupSessionTracker(
+            database.transferDao(),
+            database.backupDao()
+        ),
+        missingSourceCleaner = MissingSourceCleaner(
+            fileDao = database.fileDao(),
+            transferDao = database.transferDao(),
+            backupDao = database.backupDao(),
+            partUploader = PartUploader(
+                storagePaths = unused(),
+                telegramClient = unused(),
+                filePartDao = database.filePartDao(),
+                manifestCodec = ManifestCodec(StreamCrypto(), testDriveKeys()),
+                streamCrypto = StreamCrypto(),
+                driveKeys = testDriveKeys(),
+                thumbnailStore = unused(),
+                dispatchers = unused(),
+                pendingDeleteDao = database.pendingDeleteDao(),
+                publishScheduler = unused()
+            ),
+            thumbnailDao = database.thumbnailDao(),
+            secureFileDeleter = SecureFileDeleter(),
+            backupSessionTracker = CountingBackupSessionTracker(
+                database.transferDao(),
+                database.backupDao()
+            )
+        )
+    )
+
+    private val paths = object : AppStoragePaths by unused() {
+        override val filesDir: File = root
+        override val externalStorageRoot: File = root
+    }
+
+    @Test
+    fun `automatic triggers do nothing while auto backup is off`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        harness.settings.update {
+            it.copy(onboardingComplete = true, autoBackupEnabled = false, instantBackupEnabled = true)
+        }
+        val repository = backups(exclude = null)
+        assertNull((repository.startBackup(BackupTrigger.SCHEDULED) as AppResult.Success).value)
+        assertNull((repository.startBackup(BackupTrigger.AUTOMATIC) as AppResult.Success).value)
+        assertNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `instant trigger does nothing while instant backup is off`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        harness.settings.update {
+            it.copy(onboardingComplete = true, autoBackupEnabled = true, instantBackupEnabled = false)
+        }
+        val result = backups(exclude = null).startBackup(BackupTrigger.AUTOMATIC)
+        assertNull((result as AppResult.Success).value)
+        assertNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `manual backup still works while auto backup is off`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        harness.settings.update {
+            it.copy(onboardingComplete = true, autoBackupEnabled = false, instantBackupEnabled = false)
+        }
+        val result = backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        assertNotNull((result as AppResult.Success).value)
+        assertNotNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
+    private fun guard() = BackupUploadGuard(
+        database.backupDao(), database.fileDao(),
+        object : ChannelRepository by unused() {
+            override fun observeChannels() = flowOf(listOf(channel(TEST_CHAT, media, true)))
+        },
+        harness.settings,
+        object : DownloadWriter by unused() {
+            override fun downloadRoot() = downloads
+        },
+        object : TrashRepository by unused() {
+            override suspend fun moveFilesToTrash(ids: List<String>): AppResult<Unit> {
+                database.fileDao().moveToTrash(ids, System.currentTimeMillis())
+                return AppResult.Success(Unit)
+            }
+        }
+    )
+
+    @Test
+    fun `old automatic work cannot block Backup now or delete the source`() = runBlocking {
+        val path = File(media, "manual.jpg").apply { writeText("keep me") }
+        harness.settings.update { it.copy(onboardingComplete = true, autoBackupEnabled = true) }
+        val repository = backups(null)
+        val first = repository.startBackup(BackupTrigger.SCHEDULED).getOrNull()!!
+        val transfer = database.transferDao().bySession(first).single()
+        assertTrue(guard().allows(transfer, TEST_CHAT, path))
+        assertFalse(guard().allows(transfer.copy(chatId = OTHER_CHAT), TEST_CHAT, path))
+        assertFalse(guard().allows(transfer.copy(chatId = OTHER_CHAT), OTHER_CHAT, path))
+        harness.settings.update { it.copy(autoBackupEnabled = false) }
+        assertFalse(guard().allows(transfer, TEST_CHAT, path))
+        val manual = repository.startBackup(BackupTrigger.MANUAL).getOrNull()!!
+        assertEquals(BackupSessionStatus.CANCELLED, database.backupDao().sessionById(first)!!.status)
+        val manualTransfer = database.transferDao().bySession(manual).single()
+        assertTrue(guard().allows(manualTransfer, TEST_CHAT, path))
+        repository.syncActiveSessionWithSelection()
+        assertEquals(BackupSessionStatus.RUNNING, database.backupDao().sessionById(manual)!!.status)
+        assertEquals("keep me", path.readText())
+    }
+
+    @Test fun verifiedReplacementRetiresThePreviousMessage() = runBlocking { replacement(UploadCheck.VERIFIED) }
+    @Test fun unverifiedReplacementPreservesBothCopies() = runBlocking { replacement(UploadCheck.UNVERIFIED) }
+
+    private suspend fun replacement(check: UploadCheck) {
+        val path = File(media, "doc.pdf").apply { writeText("old") }
+        val repository = backups(null, replacing = true)
+        repository.startBackup(BackupTrigger.MANUAL)
+        val files = database.fileDao()
+        val old = files.byLocalPath(path.absolutePath, TEST_CHAT)!!
+        markBackedUp(old.id, path)
+        path.writeText("replacement")
+        repository.startBackup(BackupTrigger.MANUAL)
+        val new = files.byLocalPath(path.absolutePath, TEST_CHAT)!!
+        assertNull(files.byId(old.id)!!.trashedAt)
+        files.setRemoteMapping(
+            new.id, TEST_CHAT, 99, "r99", "u99", BackupState.BACKED_UP, encrypted = false
+        )
+        val previous = database.backupDao().recordByPath(path.absolutePath, TEST_CHAT)!!
+        guard().commit(previous.copy(id = "new", fileId = new.id, sizeBytes = path.length()), check)
+        assertEquals(check == UploadCheck.VERIFIED, files.byId(old.id)!!.trashedAt != null)
+        assertNull(files.byId(new.id)!!.trashedAt)
+        assertEquals("replacement", path.readText())
+    }
+
+    private fun backups(
+        exclude: String?,
+        capturedAt: Long? = null,
+        replacing: Boolean = false,
+        otherFolders: Map<Long, File> = emptyMap(),
+        pausedChat: Long? = null
+    ) = BackupRepositoryImpl(
+        backupDao = database.backupDao(),
+        fileDao = database.fileDao(),
+        transferDao = database.transferDao(),
+        transferRepository = transfers(),
+        backupSessionTracker = CountingBackupSessionTracker(
+            database.transferDao(),
+            database.backupDao()
+        ),
+        exclusionRepository = object : ExclusionRepository by unused() {
+            override suspend fun getEnabled(chatId: Long) = listOfNotNull(
+                exclude?.takeIf { chatId == TEST_CHAT }
+                    ?.let { Exclusion("x", ExclusionType.FOLDER_PATH, it, true, 1) }
+            )
+        },
+        settingsRepository = harness.settings,
+        decideBackupAction = DecideBackupActionUseCase(EvaluateExclusionsUseCase()),
+        mediaMetadataExtractor = object : MediaMetadataExtractor {
+            override fun extract(file: File, mimeType: String) =
+                MediaInfo(null, null, null, capturedAt)
+        },
+        folderPathResolver = harness.folderPaths,
+        fileRepository = object : FileRepository by unused() {
+            override suspend fun reviveTrashedCopy(
+                localPath: String,
+                folderId: suspend () -> String?
+            ) = null
+        },
+        conditions = BackupConditions(FakeNetworkMonitor(NetworkStatus.UNMETERED), FakePowerMonitor(true)),
+        channelRepository = object : ChannelRepository by unused() {
+            override fun observeChannels() = flowOf(
+                (listOf(channel(TEST_CHAT, media, replacing)) +
+                        otherFolders.map { (chatId, folder) -> channel(chatId, folder, false) })
+                    .map { it.copy(backupPaused = it.chatId == pausedChat) }
+            )
+        },
+        storagePaths = paths,
+        dispatchers = object : DispatcherProvider {
+            override val main = Dispatchers.Unconfined
+            override val io = Dispatchers.IO
+            override val default = Dispatchers.Default
+        },
+        emptyBackupFolders = EmptyBackupFolders(
+            database.folderDao(),
+            database.fileDao(),
+            database.folderTombstoneDao(),
+            harness.scheduler
+        ),
+        downloadWriter = object : DownloadWriter by unused() {
+            override fun downloadRoot() = downloads
+        }
+    )
+
+    private fun channel(chatId: Long, folder: File, replacing: Boolean) = DriveChannel(
+        chatId = chatId,
+        title = "Drive $chatId",
+        fileCount = 0,
+        remoteFileCount = 0,
+        storedBytes = 0,
+        backupFolders = setOf(folder.absolutePath),
+        replacingBackupFolders = if (replacing) setOf(folder.absolutePath) else emptySet(),
+        photoPath = null,
+        isActive = chatId == TEST_CHAT,
+        isIndexed = true,
+        lastOpenedAt = 0
+    )
+
+    private companion object {
+        const val OTHER_CHAT = 88L
+    }
+}
