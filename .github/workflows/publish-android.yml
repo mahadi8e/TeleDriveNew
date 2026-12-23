@@ -1,0 +1,114 @@
+name: Publish signed Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/android-release/manifest.json"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-android
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  release:
+    if: github.repository == 'mahadi8e/TeleDriveNew' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch the matching unsigned build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          meta=.github/android-release/manifest.json
+          run=$(jq -er .run "$meta")
+          sha=$(jq -er .commit "$meta")
+          [[ $run =~ ^[0-9]+$ && $sha =~ ^[a-f0-9]{40}$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$sha" '
+            .head_sha == $sha and .head_branch == "main" and .conclusion == "success"
+            and .path == ".github/workflows/android-apk.yml" and
+            (.event == "push" or .event == "workflow_dispatch")'
+          gh run download "$run" --name TeleDrive-Android-unsigned --dir "$RUNNER_TEMP/bundle"
+
+      - name: Verify the offline signature, package and version
+        run: |
+          set -euo pipefail
+          meta=.github/android-release/manifest.json
+          version=$(jq -er .version "$meta")
+          code=$(jq -er .code "$meta")
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $code =~ ^[0-9]+$ ]]
+          grep -Fx "appVersion = \"$version\"" gradle/libs.versions.toml
+          grep -Fx "appVersionCode = \"$code\"" gradle/libs.versions.toml
+          unsigned=$(jq -er .unsigned "$meta")
+          signed=$(jq -er .signed "$meta")
+          [[ $unsigned =~ ^[0-9a-f]{64}$ && $signed =~ ^[0-9a-f]{64}$ ]]
+          expected=$(cat .github/android-signer.sha256)
+          [[ $expected =~ ^[0-9a-f]{64}$ ]]
+          patch="$GITHUB_WORKSPACE/.github/android-release/signature.patch"
+          [[ $(wc -c < "$patch") -lt 131072 ]]
+          cd "$RUNNER_TEMP/bundle"
+          echo "$unsigned  unsigned.apk" | sha256sum -c -
+          mv unsigned.apk app.apk
+          test "$(git apply --numstat "$patch" | cut -f3)" = "app.apk"
+          git apply --include=app.apk "$patch"
+          echo "$signed  app.apk" | sha256sum -c -
+          sdk="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$sdk" verify --verbose --print-certs app.apk | tee "$RUNNER_TEMP/certs"
+          test "$(awk '/certificate SHA-256 digest:/{print $NF}' "$RUNNER_TEMP/certs" | sort -u)" = "$expected"
+          "$(dirname "$sdk")/aapt" dump badging app.apk > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.mahadi8e.teledrive' versionCode='$code' versionName='$version'" "$RUNNER_TEMP/badging"
+          grep '^native-code:' "$RUNNER_TEMP/badging"
+          "$(dirname "$sdk")/zipalign" -c 4 app.apk
+          apk="TeleDrive-$version-universal.apk"
+          mv app.apk "$apk"
+          sha256sum "$apk" | tee "$apk.sha256"
+
+      - name: Publish the verified APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          meta=.github/android-release/manifest.json
+          version=$(jq -er .version "$meta")
+          sha=$(jq -er .commit "$meta")
+          code=$(jq -er .code "$meta")
+          signed=$(jq -er .signed "$meta")
+          tag="v$version"
+          apk="TeleDrive-$version-universal.apk"
+          notes="$GITHUB_WORKSPACE/.github/android-release/notes.md"
+          test -s "$notes"
+          cd "$RUNNER_TEMP/bundle"
+          # Require a higher Android version code for each production update.
+          gh api "repos/$GH_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          previous=$(jq -r '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // empty' "$RUNNER_TEMP/releases.json")
+          if [[ -n $previous ]]; then
+            [[ $previous =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            old_code=$(gh api "repos/$GH_REPO/contents/gradle/libs.versions.toml?ref=$previous" --jq .content | base64 -d | awk -F'"' '/^appVersionCode = /{print $2}')
+            [[ $old_code =~ ^[0-9]+$ && $code -gt $old_code ]]
+            [[ $(printf '%s\n' "$previous" "$tag" | sort -V | tail -1) == "$tag" ]]
+          fi
+          jq -e --arg tag "$tag" 'all(.[]; .tag_name != $tag)' "$RUNNER_TEMP/releases.json"
+          gh release create "$tag" --target "$sha" --title "TeleDrive $version for Android" \
+            --notes-file "$notes" --draft "$apk" "$apk.sha256"
+          gh api "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$tag" '
+            .[] | select(.tag_name == $tag and .draft) | .assets' > "$RUNNER_TEMP/assets.json"
+          jq -e --arg apk "$apk" --arg hash "sha256:$signed" '
+            length == 2 and any(.[]; .name == $apk and .digest == $hash)
+            and any(.[]; .name == ($apk + ".sha256"))' "$RUNNER_TEMP/assets.json"
+          gh release edit "$tag" --draft=false --latest --target "$sha"
+          gh release view "$tag" --json isDraft,isPrerelease,url,tagName
