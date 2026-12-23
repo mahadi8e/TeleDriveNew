@@ -1,4 +1,4 @@
-name: TeleDrive Android APK
+name: Build Android release for offline signing
 on:
   workflow_dispatch:
   push:
@@ -11,16 +11,6 @@ permissions:
 
 jobs:
   apk:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: review
-            task: assembleReview
-            package: com.mahadi8e.teledrive
-          - variant: preview
-            task: assemblePreview
-            package: com.mahadi8e.teledrive.preview
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -35,33 +25,41 @@ jobs:
             21
       - name: Build FFmpeg audio decoder
         uses: ./.github/actions/build-ffmpeg-decoder
-      - name: Build universal ${{ matrix.variant }} APK
+      - name: Build unsigned universal APK
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :android:${{ matrix.task }} -PwithFfmpegDecoder -PsplitAbis=false
-      - name: Verify installable APK and checksum
+            :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false
+      - name: Verify package and version
         shell: bash
         run: |
           set -euo pipefail
-          cd android/build/outputs/apk/${{ matrix.variant }}
-          apk=( *-universal-${{ matrix.variant }}.apk )
-          test "${#apk[@]}" -eq 1
-          test -s "$apk"
-          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
-          "$signer" verify --verbose --print-certs "$apk"
-          "$(dirname "$signer")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
-          grep -F "package: name='${{ matrix.package }}'" "$RUNNER_TEMP/badging"
+          version=$(awk -F'"' '/^appVersion = /{print $2}' gradle/libs.versions.toml)
+          code=$(awk -F'"' '/^appVersionCode = /{print $2}' gradle/libs.versions.toml)
+          cd android/build/outputs/apk/release
+          apk=( *.apk )
+          test "${#apk[@]}" -eq 1 && test -s "$apk" || exit 1
+          sdk="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          if "$sdk" verify "$apk" >/dev/null 2>&1; then
+            echo "The offline signing workflow requires an unsigned APK."
+            exit 1
+          fi
+          "$(dirname "$sdk")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.mahadi8e.teledrive' versionCode='$code' versionName='$version'" "$RUNNER_TEMP/badging"
           grep '^native-code:' "$RUNNER_TEMP/badging"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
           grep -Fx classes.dex "$RUNNER_TEMP/apk-files"
-          grep -E '^lib/arm64-v8a/[^/]+\.so$' "$RUNNER_TEMP/apk-files"
-          sha256sum "$apk" | tee "$apk.sha256"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -Fx "lib/$abi/libtdjni.so" "$RUNNER_TEMP/apk-files"
+            grep -Fx "lib/$abi/libffmpegJNI.so" "$RUNNER_TEMP/apk-files"
+          done
+          mkdir -p "$RUNNER_TEMP/offline"
+          cp "$apk" "$RUNNER_TEMP/offline/unsigned.apk"
+          cd "$RUNNER_TEMP/offline"
+          sha256sum unsigned.apk | tee unsigned.apk.sha256
       - uses: actions/upload-artifact@v7
         with:
-          name: TeleDrive-Android-${{ matrix.variant }}
-          path: |
-            android/build/outputs/apk/${{ matrix.variant }}/*-universal-${{ matrix.variant }}.apk
-            android/build/outputs/apk/${{ matrix.variant }}/*-universal-${{ matrix.variant }}.apk.sha256
+          name: TeleDrive-Android-unsigned
+          path: ${{ runner.temp }}/offline/
           compression-level: 0
           if-no-files-found: error

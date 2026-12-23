@@ -54,9 +54,7 @@ android {
     }
     buildTypes {
         debug {
-            if (ciKeystore != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            applicationIdSuffix = ".debug"
         }
         release {
             isMinifyEnabled = true
@@ -71,6 +69,7 @@ android {
         }
         create("review") {
             initWith(getByName("release"))
+            applicationIdSuffix = ".review"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }

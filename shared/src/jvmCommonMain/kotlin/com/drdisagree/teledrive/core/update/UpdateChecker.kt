@@ -12,8 +12,11 @@ import java.net.URL
  * page.
  */
 class UpdateChecker(
-    private val currentVersion: String
+    private val currentVersion: String,
+    // Desktop keeps its own release feed. Android supplies the TeleDriveNew project.
+    project: String = "Mahmud0808/TeleDrive"
 ) {
+    private val releasesUrl = "https://api.github.com/repos/$project/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -39,7 +42,7 @@ class UpdateChecker(
     }
 
     private fun fetchLatest(): String {
-        val connection = (URL(RELEASES_URL).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(releasesUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
@@ -74,8 +77,6 @@ class UpdateChecker(
 
     private companion object {
         const val TAG = "UpdateChecker"
-        const val RELEASES_URL =
-            "https://api.github.com/repos/Mahmud0808/TeleDrive/releases/latest"
         const val USER_AGENT = "TeleDrive"
         const val TIMEOUT_MS = 15_000
     }

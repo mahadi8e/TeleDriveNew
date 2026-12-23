@@ -9,3 +9,16 @@ build/
 .cxx
 local.properties
 .kotlin
+
+# Android signing material belongs outside the checkout.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+key.properties
+keystore.properties
+*-signing-password.txt
+*.apk
+*.idsig
