@@ -1,0 +1,55 @@
+name: TeleDrive Android APK
+on:
+  push:
+    branches: ["build/apk-c34b922"]
+    paths:
+      - .github/workflows/android-apk.yml
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Build FFmpeg audio decoder
+        uses: ./.github/actions/build-ffmpeg-decoder
+      - name: Build universal review APK
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:assembleReview -PwithFfmpegDecoder -PsplitAbis=false
+      - name: Verify installable APK and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android/build/outputs/apk/review
+          apk=( *-universal-review.apk )
+          test "${#apk[@]}" -eq 1
+          test -s "$apk"
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$signer" verify --verbose --print-certs "$apk"
+          "$(dirname "$signer")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep "^package: name='com.mahadi8e.teledrive'" "$RUNNER_TEMP/badging"
+          grep '^native-code:' "$RUNNER_TEMP/badging"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
+          grep -Fx classes.dex "$RUNNER_TEMP/apk-files"
+          grep -E '^lib/arm64-v8a/[^/]+\.so$' "$RUNNER_TEMP/apk-files"
+          sha256sum "$apk" | tee "$apk.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TeleDrive-1.8.1-Android
+          path: |
+            android/build/outputs/apk/review/*-universal-review.apk
+            android/build/outputs/apk/review/*-universal-review.apk.sha256
+          compression-level: 0
+          if-no-files-found: error
