@@ -3,18 +3,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk"><img src=".github/readme/download.svg" width="310" alt="Download the Android APK (106.8 MB)"></a>
+  <a href="https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk"><img src=".github/readme/download.svg" width="310" alt="Download the Android APK (107.5 MB)"></a>
 </p>
 
 <p align="center">
-  <strong>v1.8.1</strong> · Android 8+ · Preview
+  <strong>v1.8.3</strong> · Android 8+ · Signed APK
 </p>
 
 <p align="center">
-  <a href="https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk" title="Download the APK"><img src=".github/readme/link-download.svg" alt="Download" width="28%" height="40"></a><a href="PRIVACY_FIXES.md" title="Setup and privacy guide"><img src=".github/readme/link-guide.svg" alt="Guide" width="20%" height="40"></a><a href="https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.1-review.1" title="Release notes"><img src=".github/readme/link-release.svg" alt="Release" width="25%" height="40"></a><a href="https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk.sha256" title="Download the SHA-256 checksum"><img src=".github/readme/link-checksum.svg" alt="SHA-256" width="26%" height="40"></a>
+  <a href="https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk" title="Download the APK"><img src=".github/readme/link-download.svg" alt="Download" width="28%" height="40"></a><a href="PRIVACY_FIXES.md" title="Setup and privacy guide"><img src=".github/readme/link-guide.svg" alt="Guide" width="20%" height="40"></a><a href="https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.3" title="Release notes"><img src=".github/readme/link-release.svg" alt="Release" width="25%" height="40"></a><a href="https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk.sha256" title="Download the SHA-256 checksum"><img src=".github/readme/link-checksum.svg" alt="SHA-256" width="26%" height="40"></a>
 </p>
 
-Choose the folders you want to back up, browse photos and files from one place, and restore them from your own private Telegram channel. You can start a backup manually or let Android wait for charging and an unmetered connection.
+Back up Android folders to your own private Telegram channel. Browse photos and files together, restore individual items, or schedule backups while your phone charges on an unmetered connection.
 
 <p align="center">
   <a href="website/assets/screens/1-900.webp"><img src="website/assets/screens/1-480.webp" width="23%" alt="Home and backup status"></a>
@@ -23,22 +23,27 @@ Choose the folders you want to back up, browse photos and files from one place, 
   <a href="website/assets/screens/4-900.webp"><img src="website/assets/screens/4-480.webp" width="23%" alt="Backup and security settings"></a>
 </p>
 
-## Your first backup
+## Install or update
 
-1. [Download the APK](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk) and open it on Android. The universal APK covers ARM64, ARMv7, x86 and x86_64. No GitHub account is required.
-2. Get your own **API ID** and **API hash** from [Telegram’s API development tools](https://my.telegram.org/apps). Enter them in TeleDrive and sign in to Telegram.
-3. Select a **private channel** you own, with no other members or linked discussion group.
-4. Open **Settings → Security → Encrypt uploads**. Save the recovery passphrase somewhere safe. If you already have an encrypted drive, restore its key first.
-5. Try one small file. Download it again and open it before enabling automatic backups for the rest of your folders.
+**New here?** [Download the APK](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk) and open it on Android. One file covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
+
+**Using 1.8.3 or later?** Open the next signed APK and choose **Update**. Android keeps the app and its data. The built-in update check uses [TeleDriveNew releases](https://github.com/mahadi8e/TeleDriveNew/releases).
 
 > [!IMPORTANT]
-> This preview uses a test signing key. Android may reject an update signed with a different key. Keep your local files and recovery passphrase safe before changing installations. For this edition, use [TeleDriveNew releases](https://github.com/mahadi8e/TeleDriveNew/releases). The built-in update check still points to the original TeleDrive project.
+> **Moving from a 1.8.1 or 1.8.2 review build?** Those builds used temporary signing keys. Save your local files, pending uploads and recovery passphrase. Verify your backups before removing the review build once. Then install the signed APK and sign in again. [Migration guide](PRIVACY_FIXES.md#moving-from-a-test-build)
+
+## Your first backup
+
+1. Get your **API ID** and **API hash** from [Telegram’s API development tools](https://my.telegram.org/apps). Enter them in TeleDrive and sign in.
+2. Choose a private channel you own, with no other members or linked discussion group.
+3. Check **Settings → Security → Encryption → Encrypt uploads**. New drives start with the switch off. To encrypt new uploads, enable it and save the recovery passphrase separately. Restore the key first for an existing encrypted drive.
+4. Upload one small file. Download it again and open it before enabling automatic backups.
 
 ## What you control
 
 | Setting | What it does |
 | --- | --- |
-| Uploads | In the 1.8.1 download, confirm your choice for each drive. In 1.8.2, new drives start with **Encrypt uploads** off. Telegram can read files, names and previews when it is off. [How the switch works](docs/BACKUPS.md#protect-your-files) |
+| Uploads | With encryption off, Telegram can read new files, names and previews. Turning it on protects future uploads. [How the switch works](docs/BACKUPS.md#protect-your-files) |
 | Scheduling | Choose folders, set network and charging rules, and enable automatic backup, then add instant backup if needed. Manual uploads work with automatic backup off. |
 | Local data | Browse the local index while offline. File names and paths are stored in the app’s local database. Keep a separate copy of important originals. |
 
@@ -47,18 +52,24 @@ Choose the folders you want to back up, browse photos and files from one place, 
 <details>
 <summary><strong>Verify the download</strong></summary>
 
-The [Android build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004) produced this APK from [`ad72446`](https://github.com/mahadi8e/TeleDriveNew/commit/ad72446e7edca71b17be02f615af7e1a6b849cce). The package is `com.mahadi8e.teledrive`, version code `16`. CI checked the APK signature and package name. This build has not been tested on a physical device.
+The [Android build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51330717932) used [the v1.8.3 source](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.3). The [publishing workflow](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51339383053) verified the signer, package `com.mahadi8e.teledrive` and version code `18`.
 
-Download the [checksum](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk.sha256) into the same folder as the APK. On Linux, run
+Download the [checksum](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk.sha256) into the same folder as the APK. On Linux, run
 
 ```sh
-sha256sum -c TeleDrive-1.8.1-universal-review.apk.sha256
+sha256sum -c TeleDrive-1.8.3-universal.apk.sha256
 ```
 
 The expected SHA-256 is
 
 ```text
-162ebdb1648432f5d48115c47913894e4154ca05583d1827bcacad745c64af2e
+eebaec20f16f5db361fa81787ec15be3d75631f7fcd04a26527ac0b02d68345b
+```
+
+The Android signing certificate has this SHA-256 fingerprint
+
+```text
+74c355b1af820994322dbdbd482b30cef7afa3e1b2caa7bc3beb40b699a6bb9e
 ```
 
 </details>

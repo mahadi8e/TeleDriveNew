@@ -64,7 +64,7 @@ body:
     attributes:
       label: App version
       description: Open Settings → About. Include the version and build type.
-      placeholder: 1.8.1, universal review
+      placeholder: 1.8.3, universal release
     validations:
       required: true
 

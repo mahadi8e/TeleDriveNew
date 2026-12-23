@@ -1,6 +1,6 @@
 # Developing TeleDriveNew
 
-[Overview](../README.md) · [Privacy](../PRIVACY_FIXES.md) · [CI build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004)
+[Overview](../README.md) · [Privacy](../PRIVACY_FIXES.md) · [CI build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51330717932)
 
 ## Android
 
@@ -12,21 +12,34 @@ cd TeleDriveNew
 ./gradlew :android:assembleReview -PsplitAbis=false
 ```
 
-The APK appears under `android/build/outputs/apk/review/`. The review variant uses release optimizations and a local debug signing key. A local build can have a different signature from the published APK.
+The test APK appears under `android/build/outputs/apk/review/`. The debug, review and preview variants use separate package suffixes so they can coexist with the signed release. Keep only one instance of automatic backup active for a given folder.
 
-For a side-by-side test, run `./gradlew :android:assemblePreview -PsplitAbis=false`. Install the APK in `android/build/outputs/apk/preview/`. **TeleDrive Preview** uses `com.mahadi8e.teledrive.preview` with separate local storage. Sign in again, select the correct drive and restore any existing key before testing encrypted backups. Keep automatic backups active in only one installation to avoid duplicate transfers.
+### Build and sign the Android release
 
-The [APK workflow](../.github/workflows/android-apk.yml) builds and verifies both variants when the version catalog or workflow changes on main. You can also start it in GitHub Actions.
+Production uses `com.mahadi8e.teledrive`. Keep the same package and signing key for every update. The public [certificate fingerprint](../.github/android-signer.sha256) identifies the signer. The private PKCS12 keystore and its password stay with the maintainer outside GitHub. Keep independent backups in secure locations. The app's backup passphrase serves a different purpose.
+
+1. Increase both `appVersion` and `appVersionCode` in [the version catalog](../gradle/libs.versions.toml). Push to main. The [Android build](../.github/workflows/android-apk.yml) runs on a catalog or workflow change and also supports manual runs on main.
+2. Check out the exact commit from the successful build in a clean worktree. Download the **TeleDrive-Android-unsigned** artifact and extract it outside the checkout. Verify `unsigned.apk` with the workflow log and the adjacent checksum. This artifact is for signing only.
+3. On a trusted Linux machine, use Android SDK Build Tools, Git, Bash, jq and sha256sum. Keep `apksigner` on PATH or set `APKSIGNER` to its absolute path. Run the [signing script](../scripts/sign-android-release.sh) from the checkout. It prompts for the keystore password and uses the alias `teledrivenew`.
+
+```sh
+scripts/sign-android-release.sh "$BUILD_RUN_ID" "$INPUT_DIR/unsigned.apk" "$PRIVATE_KEYSTORE"
+```
+
+The script writes the signed APK and checksum next to the input file. It also produces a public Git binary patch and release manifest under `.github/android-release/`. The patch carries the public APK signing changes. The manifest binds the build run, source commit, version code and both APK hashes.
+
+4. Review those two files and update [the release notes](../.github/android-release/notes.md). Push the manifest, patch and notes together to main. This triggers [publication](../.github/workflows/publish-android.yml). Keep the keystore and password outside the checkout at all times.
+5. The workflow obtains the exact unsigned build, applies the public signature patch and checks the hashes, signing certificate, Android package, version and alignment. It verifies the draft assets before publishing. After the release succeeds, check both download links and update the README and setup guide.
 
 ### Include the FFmpeg audio decoder
 
-The command above uses the standard Android decoders. The published build also includes the optional FFmpeg extension for AC3, EAC3 and DTS. The [build workflow](https://github.com/mahadi8e/TeleDriveNew/blob/ad72446e7edca71b17be02f615af7e1a6b849cce/.github/workflows/android-apk.yml) runs the [decoder build](../.github/actions/build-ffmpeg-decoder/action.yml) first and installs the AAR into the runner’s local Maven repository. With that AAR available, run
+The release workflow runs the [decoder build](../.github/actions/build-ffmpeg-decoder/action.yml) for AC3, EAC3 and DTS. With the extension installed in the local Maven repository, run
 
 ```sh
-./gradlew :android:assembleReview -PsplitAbis=false -PwithFfmpegDecoder
+./gradlew :android:assembleRelease -PsplitAbis=false -PwithFfmpegDecoder
 ```
 
-For the exact source used by the public APK, see the [review tag](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.1-review.1). The release contains the original CI binary and a separate SHA-256 checksum.
+[TeleDrive 1.8.3 source](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.3) · [Signed APK and checksum](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.3)
 
 ## Code map
 

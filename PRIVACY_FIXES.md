@@ -1,8 +1,21 @@
-# TeleDrive 1.8.1 · Setup and privacy guide
+# TeleDrive 1.8.3 · Setup and privacy guide
 
-[Download](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk) · [Release](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.1-review.1) · [Home](README.md)
+[Download](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk) · [Release](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.3) · [Home](README.md)
 
-The 106.8 MB universal APK works on Android 8.0 or later. One download covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
+The 107.5 MB universal APK works on Android 8.0 or later. One download covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
+
+## Moving from a test build
+
+**Already on a signed release starting with 1.8.3?** Install the next signed APK over the existing app and choose **Update**. The Android app looks for releases in [TeleDriveNew](https://github.com/mahadi8e/TeleDriveNew/releases).
+
+**Using a 1.8.1 or 1.8.2 review APK?** Those test builds share the production package name but use different test signatures. Android requires a one-time reinstall.
+
+1. Keep a separate copy of local files, offline files and pending uploads outside the app. Resolve any failed transfers. Check that you can download and open an uploaded file.
+2. Keep access to your Telegram account and your own API credentials. If you have encrypted files, verify your recovery passphrase and key backup while the old app is available. If you are unsure you can restore your data, keep the old app installed.
+3. After verification, remove the old review build and install the signed APK. Sign in again, select the same private channel and restore the encryption key when needed.
+4. Check that your files open before enabling automatic backup. Review folder permissions, network rules and the encryption switch on each drive.
+
+**TeleDrive Preview** uses its own package and can remain installed during the transition. Use only one installation for automatic backups of the same folders.
 
 ## Install and sign in
 
@@ -10,16 +23,11 @@ The 106.8 MB universal APK works on Android 8.0 or later. One download covers AR
 2. Get your own **API ID** and **API hash** from [Telegram’s API development tools](https://my.telegram.org/apps). Enter them in TeleDrive and sign in to Telegram.
 3. Keep login codes, API credentials, QR codes, recovery passphrases and private files out of public issues and screenshots.
 
-> [!IMPORTANT]
-> This preview uses a test signing key. Android may reject an update if the installed app uses a different signing key. Save your local files and recovery passphrase before removing an existing installation. Use [TeleDriveNew releases](https://github.com/mahadi8e/TeleDriveNew/releases) for this edition. The in-app update check still points to the original TeleDrive project.
-
 ## Back up your first file
 
-These steps apply to the 1.8.1 download. In [1.8.2](docs/BACKUPS.md#protect-your-files), new drives upload normally with **Encrypt uploads** off. To encrypt your files, turn it on before starting a backup.
-
 1. **Choose a channel.** Use a private Telegram channel that you own. Uploads stop if the channel has other members or a linked discussion group. Create a separate drive if needed.
-2. **Choose encryption.** Open **Settings → Security → Encrypt uploads**. For an existing encrypted drive, restore the key with your original passphrase. Save the passphrase somewhere safe. Uploads pause until the app knows your choice and has any required key.
-3. **Check what Telegram can read.** Choosing **Allow unencrypted uploads** sends future files, names and previews without TeleDrive encryption. Turning encryption on later leaves earlier uploads unchanged.
+2. **Check Encrypt uploads.** Go to **Settings → Security → Encryption**. A new drive starts with **Encrypt uploads** off. Telegram can read files, names and previews sent while it is off.
+3. **Protect new files.** To use encryption, turn the switch on and save your recovery passphrase separately. For an existing encrypted drive, restore the original key. If the switch is on and the key is missing, uploads stop. Changing the switch leaves earlier files as they are.
 4. **Choose folders and network rules.** Enable automatic backup if you want a schedule. Instant backup requires a separate opt-in. With automatic backup off, you can still use **Backup now** or upload files manually.
 5. **Test recovery.** Upload one small file, download it and open it. Keep a separate copy of important originals and your recovery passphrase.
 
@@ -39,10 +47,10 @@ These steps apply to the 1.8.1 download. In [1.8.2](docs/BACKUPS.md#protect-your
 
 The backup code review identified Telegram as the upload destination. The app separately contacts GitHub for update checks, which you can disable in Settings. These checks used synthetic files and simulated Telegram responses. Live network traffic, real Telegram accounts and phone battery use have not been tested.
 
-The isolated JVM checks passed 408 shared and database tests, 18 selected Android module tests and 2 onboarding tests. Queue tests covered manual uploads behind 199, 200 and 201 automatic jobs. A synthetic version 30 database opened successfully. The Android and desktop Telegram clients and Android background workers also compiled separately. Some checks used test substitutes for generated resources.
+The 1.8.2 upload changes passed 413 shared and database tests, 18 selected Android module tests and 2 onboarding tests. Some checks used substitutes for generated resources. The 1.8.3 update check was tested with sample release responses.
 
 ## Published build
 
-The [Android build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51266827004) verified the APK signature and package name. The package is `com.mahadi8e.teledrive`, version code `16`. Full lint, all UI screens, sign-in and a real backup on a physical phone still need testing.
+[Android 1.8.3](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51330717932) keeps package `com.mahadi8e.teledrive` and uses version code `18`. The [release checks](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51339383053) verify the APK against a dedicated signing certificate. Keep the installer and checksum together when verifying a download.
 
-[Source](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.1-review.1) · [SHA-256](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.1-review.1/TeleDrive-1.8.1-universal-review.apk.sha256) · [Build](docs/DEVELOPMENT.md)
+[Source](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.3) · [SHA-256](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk.sha256) · [Build](docs/DEVELOPMENT.md)

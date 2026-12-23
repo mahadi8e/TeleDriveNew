@@ -10,9 +10,9 @@ You can use separate drives for different folders. Check the destination and enc
 
 ## Protect your files
 
-In 1.8.2, check **Settings → Security → Encrypt uploads** for each drive before uploading. The setting applies to manual uploads and automatic backups.
+Check **Settings → Security → Encrypt uploads** for each drive before uploading. The setting applies to manual uploads and automatic backups.
 
-- **Off** is the default for a new drive. Files keep their original contents and names. Telegram can read them and their previews. Version 1.8.1 also requires **Allow unencrypted uploads** the first time.
+- **Off** is the default for a new drive. Files keep their original contents and names. Telegram can read them and their previews.
 - **On** encrypts files on your device. Set a recovery passphrase or restore the existing key. If the key becomes unavailable, uploads stop until you restore it or explicitly turn the switch off.
 
 Keep the passphrase separately. On another device, sign in to the same Telegram account and restore the drive key with that passphrase. Test recovery with a small file before relying on the backup.
