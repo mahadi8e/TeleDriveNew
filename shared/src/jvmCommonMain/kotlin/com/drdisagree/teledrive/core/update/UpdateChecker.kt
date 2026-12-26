@@ -14,7 +14,8 @@ import java.net.URL
 class UpdateChecker(
     private val currentVersion: String,
     // Desktop keeps its own release feed. Android supplies the TeleDriveNew project.
-    project: String = "Mahmud0808/TeleDrive"
+    project: String = "Mahmud0808/TeleDrive",
+    val checkOnForeground: Boolean = false
 ) {
     private val releasesUrl = "https://api.github.com/repos/$project/releases/latest"
 
