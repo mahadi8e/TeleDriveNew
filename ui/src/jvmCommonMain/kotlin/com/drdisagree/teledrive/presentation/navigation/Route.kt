@@ -13,7 +13,8 @@ sealed interface Route {
     @Serializable
     data class Files(
         val folderId: String? = null,
-        val focusFileId: String? = null
+        val focusFileId: String? = null,
+        val hiddenSessionId: String? = null
     ) : Route
 
     @Serializable
@@ -44,14 +45,19 @@ sealed interface Route {
         val showHidden: Boolean = false,
         val showArchived: Boolean = false,
         val sortField: String? = null,
-        val sortDescending: Boolean = false
+        val sortDescending: Boolean = false,
+        val hiddenSessionId: String? = null
     ) : Route
 
     @Serializable
     data object Transfers : Route
 
     @Serializable
-    data class Search(val category: String? = null, val folderId: String? = null) : Route
+    data class Search(
+        val category: String? = null,
+        val folderId: String? = null,
+        val hiddenSessionId: String? = null
+    ) : Route
 
     @Serializable
     data object Trash : Route
@@ -64,7 +70,8 @@ sealed interface Route {
         val fileId: String? = null,
         val folderId: String? = null,
         val title: String? = null,
-        val sharedText: String? = null
+        val sharedText: String? = null,
+        val hiddenSessionId: String? = null
     ) : Route
 
     @Serializable
