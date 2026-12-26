@@ -1,0 +1,36 @@
+name: TeleDrive Hidden Files device lock verification (temporary)
+on:
+  push:
+    branches: ["feature/hidden-files-biometric"]
+    paths: [".github/workflows/test-hidden-files-biometric.yml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Test hidden gate, Security toggle, palettes and navigation
+        run: |
+          xvfb-run -a ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*HiddenFilesLockSettingTest' --tests '*FloatingNavigationBarTest' --tests '*DisplayThemePaletteTest'
+      - name: Test Android lock decision and OS compatibility
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:testDebugUnitTest --tests '*HiddenFilesDeviceLockTest'
+      - name: Verify Android preview compilation
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:assemblePreview -PsplitAbis=false
