@@ -6,7 +6,7 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 val updateModule = module {
-    single { UpdateChecker(BuildConfig.VERSION_NAME, AppLinks.ANDROID_PROJECT) }
+    single { UpdateChecker(BuildConfig.VERSION_NAME, AppLinks.ANDROID_PROJECT, checkOnForeground = true) }
     singleOf(::UpdateNotices)
     workerOf(::UpdateCheckWorker)
 }
