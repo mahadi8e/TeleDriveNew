@@ -39,6 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun HiddenFilesGate(
     onBack: () -> Unit,
     lockEnabled: Boolean = true,
+    authorization: HiddenFilesAuthorization = remember { HiddenFilesAuthorization() },
     content: @Composable () -> Unit
 ) {
     val gate = LocalHiddenFilesGate.current
@@ -47,32 +48,20 @@ internal fun HiddenFilesGate(
         return
     }
 
-    // Do not save an authorization across process recreation or navigation.
-    var unlocked by remember { mutableStateOf(false) }
-    if (unlocked) {
+    if (authorization.unlocked && authorization.foreground) {
         content()
         return
     }
 
-    var pending by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
     val title = stringResource(Res.string.collection_hidden_title)
     val subtitle = stringResource(Res.string.hidden_files_verify_biometric)
-    LaunchedEffect(attempt) {
-        pending = true
-        message = null
+    LaunchedEffect(authorization, authorization.attempt, authorization.foreground) {
+        val token = authorization.beginAuthentication() ?: return@LaunchedEffect
         gate.require(
             title = title,
             subtitle = subtitle,
-            onDenied = { reason ->
-                pending = false
-                message = reason
-            },
-            onConfirmed = {
-                pending = false
-                unlocked = true
-            }
+            onDenied = { reason -> authorization.deny(token, reason) },
+            onConfirmed = { authorization.confirm(token) }
         )
     }
 
@@ -86,12 +75,87 @@ internal fun HiddenFilesGate(
             Spacer(Modifier.height(20.dp))
             Text(title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
-            Text(message ?: subtitle, style = MaterialTheme.typography.bodyMedium)
+            Text(authorization.message ?: subtitle, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(24.dp))
-            Button(onClick = { attempt++ }, enabled = !pending) {
+            Button(onClick = authorization::retry, enabled = !authorization.pending && authorization.foreground) {
                 Text(stringResource(Res.string.lock_unlock))
             }
             TextButton(onClick = onBack) { Text(stringResource(Res.string.common_back)) }
         }
+    }
+}
+
+/**
+ * Volatile, per-navigation-subtree authorization. A callback from an old or
+ * dismissed prompt cannot authorize a new session, and child routes share it.
+ */
+internal class HiddenFilesAuthorization {
+    var unlocked by mutableStateOf(false)
+        private set
+    var foreground by mutableStateOf(true)
+        private set
+    var pending by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+    var attempt by mutableIntStateOf(0)
+        private set
+
+    private var generation = 0L
+    private var confirmedWhileStopped = false
+    private var invalidated = false
+
+    fun beginAuthentication(): Long? {
+        if (invalidated || !foreground || unlocked || pending || confirmedWhileStopped) return null
+        pending = true
+        message = null
+        return ++generation
+    }
+
+    fun confirm(token: Long) {
+        if (invalidated || token != generation || !pending) return
+        pending = false
+        if (foreground) unlocked = true else confirmedWhileStopped = true
+    }
+
+    fun deny(token: Long, reason: String?) {
+        if (invalidated || token != generation || !pending) return
+        pending = false
+        message = reason
+    }
+
+    fun retry() {
+        if (!pending && foreground && !invalidated) attempt++
+    }
+
+    fun onStarted() {
+        if (invalidated) return
+        foreground = true
+        // The system's PIN/password screen may temporarily stop the host.
+        // Honor a successful result only when the host is visible again.
+        if (confirmedWhileStopped) {
+            confirmedWhileStopped = false
+            unlocked = true
+        }
+    }
+
+    fun onStopped() {
+        if (invalidated) return
+        foreground = false
+        if (unlocked) {
+            unlocked = false
+            message = null
+            generation++
+            attempt++
+        }
+    }
+
+    fun invalidate() {
+        invalidated = true
+        generation++
+        unlocked = false
+        pending = false
+        confirmedWhileStopped = false
+        message = null
     }
 }
