@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -57,6 +58,7 @@ internal fun FloatingNavigationBar(
     NavigationBarContainer(backdrop) {
         Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .height(BAR_HEIGHT)
                 .padding(horizontal = BAR_PADDING),
             contentAlignment = AbsoluteAlignment.CenterLeft
@@ -83,7 +85,7 @@ internal fun FloatingNavigationBar(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxHeight(),
+                modifier = Modifier.fillMaxHeight().fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -92,7 +94,8 @@ internal fun FloatingNavigationBar(
                         destination = destination,
                         selected = index == selectedIndex,
                         onClick = { if (index != selectedIndex) onNavigate(destination) },
-                        modifier = Modifier.onGloballyPositioned { coordinates ->
+                        modifier = Modifier.weight(if (index == selectedIndex) SELECTED_WEIGHT else 1f)
+                            .onGloballyPositioned { coordinates ->
                             val left = with(density) {
                                 coordinates.positionInParent().x.toDp()
                             }
@@ -110,3 +113,5 @@ private val BAR_HEIGHT = 64.dp
 private val PILL_HEIGHT = 44.dp
 private val BAR_PADDING = (BAR_HEIGHT - PILL_HEIGHT) / 2
 private val ITEM_SPACING = 4.dp
+
+private const val SELECTED_WEIGHT = 1.7f

@@ -50,3 +50,49 @@ fun requireDeviceOwner(
             .build()
     )
 }
+
+/** Unlike the recovery-oriented app-lock gate, hidden files never fail open. */
+fun requireHiddenFilesBiometric(
+    activity: FragmentActivity?,
+    title: String,
+    subtitle: String,
+    unavailableMessage: String,
+    onDenied: (String?) -> Unit,
+    onConfirmed: () -> Unit
+) {
+    val host = activity ?: run {
+        onDenied(unavailableMessage)
+        return
+    }
+    val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG
+    if (BiometricManager.from(host).canAuthenticate(authenticators) !=
+        BiometricManager.BIOMETRIC_SUCCESS
+    ) {
+        onDenied(unavailableMessage)
+        return
+    }
+    val prompt = BiometricPrompt(
+        host,
+        ContextCompat.getMainExecutor(host),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                onConfirmed()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                val cancelled = errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
+                        errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
+                        errorCode == BiometricPrompt.ERROR_CANCELED
+                onDenied(if (cancelled) null else errString.toString())
+            }
+        }
+    )
+    prompt.authenticate(
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(authenticators)
+            .setNegativeButtonText(host.getString(android.R.string.cancel))
+            .build()
+    )
+}

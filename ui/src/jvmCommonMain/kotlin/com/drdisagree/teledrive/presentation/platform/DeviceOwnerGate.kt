@@ -16,3 +16,8 @@ fun interface DeviceOwnerGate {
 val LocalDeviceOwnerGate = staticCompositionLocalOf<DeviceOwnerGate> {
     error("DeviceOwnerGate is not provided")
 }
+
+/** Null on desktop; Android provides a fail-closed, biometric-only gate. */
+val LocalHiddenFilesGate = staticCompositionLocalOf<DeviceOwnerGate?> {
+    error("HiddenFilesGate is not provided")
+}

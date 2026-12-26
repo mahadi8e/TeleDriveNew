@@ -1173,4 +1173,5 @@
     <string name="settings_plain_confirm">Allow for this drive</string>
     <string name="settings_drive_destination">Telegram channel %1$s</string>
     <string name="onboarding_backup_privacy">Your Telegram destination is %1$s. New drives start with encryption off. To encrypt files before uploading, turn on Encrypt uploads in Settings → Security.</string>
+    <string name="hidden_files_verify_biometric">Verify your fingerprint to open hidden files.</string>
 </resources>

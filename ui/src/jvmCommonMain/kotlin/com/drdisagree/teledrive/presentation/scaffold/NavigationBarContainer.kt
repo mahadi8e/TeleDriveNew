@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.presentation.scaffold
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ internal fun NavigationBarContainer(backdrop: GlassBackdrop?, content: @Composab
     val placement = Modifier
         .windowInsetsPadding(WindowInsets.navigationBars)
         .padding(horizontal = BAR_MARGIN, vertical = BAR_MARGIN)
+        .fillMaxWidth()
     if (backdrop == null) {
         Surface(
             shape = RoundedCornerShape(BAR_CORNER),

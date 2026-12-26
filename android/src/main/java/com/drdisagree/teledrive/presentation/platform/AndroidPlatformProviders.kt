@@ -31,6 +31,7 @@ import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.presentation.applock.requireDeviceOwner
+import com.drdisagree.teledrive.presentation.applock.requireHiddenFilesBiometric
 import com.drdisagree.teledrive.presentation.common.openLink
 import com.drdisagree.teledrive.presentation.common.shareLocalFiles
 import com.drdisagree.teledrive.presentation.components.FileSystemFolderPickerDialog
@@ -203,6 +204,19 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         }
     }
 
+    val hiddenFilesGate = remember(activity, context) {
+        DeviceOwnerGate { title, subtitle, onDenied, onConfirmed ->
+            requireHiddenFilesBiometric(
+                activity = activity as? FragmentActivity,
+                title = title,
+                subtitle = subtitle,
+                unavailableMessage = context.getString(R.string.hidden_files_biometric_unavailable),
+                onDenied = onDenied,
+                onConfirmed = onConfirmed
+            )
+        }
+    }
+
     val standardFolders = remember {
         StandardBackupFolder.entries.map { StandardFolderOption(it.labelRes, it.path) }
     }
@@ -233,6 +247,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalPermissionRequester provides permissionRequester,
         LocalSystemScreens provides systemScreens,
         LocalDeviceOwnerGate provides deviceOwnerGate,
+        LocalHiddenFilesGate provides hiddenFilesGate,
         LocalAppVersion provides BuildConfig.VERSION_NAME,
         LocalPlatformScreens provides AndroidPlatformScreens,
         LocalPlatformCapabilities provides capabilities,

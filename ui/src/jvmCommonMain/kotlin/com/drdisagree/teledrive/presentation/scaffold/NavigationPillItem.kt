@@ -8,6 +8,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.presentation.navigation.TopLevelDestination
 import org.jetbrains.compose.resources.stringResource
@@ -48,7 +50,8 @@ internal fun NavigationPillItem(
             .clip(CircleShape)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = ITEM_PADDING, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
         val label = stringResource(destination.labelRes)
         Icon(
@@ -69,12 +72,13 @@ internal fun NavigationPillItem(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = contentColor,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
     }
 }
 
-private val ITEM_PADDING = 14.dp
+private val ITEM_PADDING = 10.dp
 private val ICON_SIZE = 22.dp

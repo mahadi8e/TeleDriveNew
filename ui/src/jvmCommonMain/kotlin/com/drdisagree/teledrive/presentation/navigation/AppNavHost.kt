@@ -17,6 +17,8 @@ import com.drdisagree.teledrive.resources.album_not_in_folder
 import com.drdisagree.teledrive.resources.collection_favorites_title
 import com.drdisagree.teledrive.presentation.channels.ChannelsScreen
 import com.drdisagree.teledrive.presentation.collection.CollectionScreen
+import com.drdisagree.teledrive.presentation.collection.CollectionType
+import com.drdisagree.teledrive.presentation.applock.HiddenFilesGate
 import com.drdisagree.teledrive.presentation.files.FilesScreen
 import com.drdisagree.teledrive.presentation.gallery.GalleryScreen
 import com.drdisagree.teledrive.presentation.home.HomeScreen
@@ -226,14 +228,24 @@ fun AppNavHost(
                 }
             )
         }
-        composable<Route.Collection> {
-            CollectionScreen(
-                onBack = { navController.popBackStackOnce() },
-                onOpenFile = { id, sequence ->
-                    navController.navigateOnce(sequence.routeFor(id))
-                },
-                onOpenFolder = { navController.navigateOnce(Route.Files(it)) }
-            )
+        composable<Route.Collection> { entry ->
+            val collectionContent: @Composable () -> Unit = {
+                CollectionScreen(
+                    onBack = { navController.popBackStackOnce() },
+                    onOpenFile = { id, sequence ->
+                        navController.navigateOnce(sequence.routeFor(id))
+                    },
+                    onOpenFolder = { navController.navigateOnce(Route.Files(it)) }
+                )
+            }
+            if (entry.toRoute<Route.Collection>().type == CollectionType.HIDDEN.name) {
+                HiddenFilesGate(
+                    onBack = { navController.popBackStackOnce() },
+                    content = collectionContent
+                )
+            } else {
+                collectionContent()
+            }
         }
         composable<Route.NoteEditor> {
             NoteEditorScreen(onBack = { navController.popBackStackOnce() })
