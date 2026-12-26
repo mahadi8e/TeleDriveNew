@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.SortDirection
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.files_open_hidden
 import com.drdisagree.teledrive.resources.files_sort_ascending
 import com.drdisagree.teledrive.resources.files_sort_backup_status
 import com.drdisagree.teledrive.resources.files_sort_date_added
@@ -32,10 +35,24 @@ internal fun SortMenu(
     direction: SortDirection,
     onDismiss: () -> Unit,
     onSelect: (FileSortField, SortDirection) -> Unit,
-    fields: List<FileSortField> = FILE_SORT_FIELDS
+    fields: List<FileSortField> = FILE_SORT_FIELDS,
+    onOpenHiddenFiles: (() -> Unit)? = null
 ) {
     GlassDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         FocusRingHost {
+            if (onOpenHiddenFiles != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.files_open_hidden)) },
+                    leadingIcon = {
+                        Icon(Icons.Filled.VisibilityOff, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onOpenHiddenFiles()
+                    }
+                )
+                HorizontalDivider()
+            }
             fields.forEach { field ->
                 val selected = field == current
                 val ascending = direction == SortDirection.ASCENDING

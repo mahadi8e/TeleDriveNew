@@ -19,11 +19,11 @@ jobs:
           java-version: |
             25
             21
-      - name: Test hidden gate, Security toggle, palettes and navigation
+      - name: Test hidden gate, Security toggle, Files menu, palettes and navigation
         run: |
           xvfb-run -a ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*HiddenFilesLockSettingTest' --tests '*FloatingNavigationBarTest' --tests '*DisplayThemePaletteTest'
+            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*HiddenFilesLockSettingTest' --tests '*SortMenuHiddenFilesTest' --tests '*FloatingNavigationBarTest' --tests '*DisplayThemePaletteTest'
       - name: Test Android lock decision and OS compatibility
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \

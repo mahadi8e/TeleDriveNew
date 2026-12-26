@@ -220,7 +220,8 @@ fun FilesScreen(
     onEditNote: (String, String) -> Unit,
     onBack: (() -> Unit)?,
     onReplaceFolder: (String) -> Unit,
-    viewModel: FilesViewModel = koinViewModel()
+    viewModel: FilesViewModel = koinViewModel(),
+    onOpenHiddenFiles: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val renameTarget by viewModel.renameTarget.collectAsStateWithLifecycle()
@@ -714,6 +715,7 @@ fun FilesScreen(
                                                     current = state.sortField,
                                                     direction = state.sortDirection,
                                                     onDismiss = { showSortMenu = false },
+                                                    onOpenHiddenFiles = onOpenHiddenFiles,
                                                     onSelect = { field, direction ->
                                                         showSortMenu = false
                                                         viewModel.setSort(field, direction)

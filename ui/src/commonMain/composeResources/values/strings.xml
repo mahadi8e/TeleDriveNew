@@ -1184,4 +1184,5 @@
     <string name="settings_hidden_files_lock">Hidden Files Lock</string>
     <string name="settings_hidden_files_lock_summary">Use your device screen lock only when opening Hidden Files. If no secure screen lock is set, Hidden Files opens directly.</string>
     <string name="settings_turn_off_hidden_files_lock">Turn off Hidden Files Lock</string>
+    <string name="files_open_hidden">Hidden Files</string>
 </resources>

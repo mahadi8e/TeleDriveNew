@@ -149,6 +149,7 @@ fun AppNavHost(
                         navController.navigateOnce(sequence.routeFor(id))
                     },
                     onOpenSearch = { folderId -> navController.navigateOnce(Route.Search(folderId = folderId)) },
+                    onOpenHiddenFiles = { navController.navigateOnce(Route.Collection(CollectionType.HIDDEN.name)) },
                     onNewNote = { folderId ->
                         navController.navigateOnce(Route.NoteEditor(folderId = folderId))
                     },
