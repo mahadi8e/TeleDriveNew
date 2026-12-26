@@ -19,13 +19,13 @@ jobs:
           java-version: |
             25
             21
-      - name: Test hidden access and responsive navigation
+      - name: Test hidden access, responsive navigation, and display palettes
         shell: bash
         run: |
           set -euo pipefail
           xvfb-run -a ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*FloatingNavigationBarTest'
+            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*FloatingNavigationBarTest' --tests '*DisplayThemePaletteTest'
       - name: Verify Android feature compilation
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \

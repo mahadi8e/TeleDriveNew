@@ -11,5 +11,11 @@ enum class ThemeColor {
     PINK,
     PURPLE,
     INDIGO,
-    BROWN
+    BROWN,
+    OCEAN,
+    MINT,
+    SUNSET,
+    LAVENDER,
+    ROSEWOOD,
+    AMOLED_BLACK
 }

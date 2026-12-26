@@ -37,11 +37,12 @@ internal fun ThemeColorTile(
     scheme: ColorScheme,
     label: String,
     selected: Boolean,
+    surfacePreview: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
-            .width(76.dp)
+            .width(if (surfacePreview) 92.dp else 76.dp)
             .clip(RoundedCornerShape(16.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 4.dp),
@@ -60,9 +61,11 @@ internal fun ThemeColorTile(
         ) {
             Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
                 val half = Size(size.width / 2f, size.height / 2f)
-                drawRect(scheme.primary, size = Size(size.width, half.height))
-                drawRect(scheme.secondary, topLeft = Offset(0f, half.height), size = half)
-                drawRect(scheme.tertiary, topLeft = Offset(half.width, half.height), size = half)
+                drawRect(if (surfacePreview) scheme.surface else scheme.primary,
+                    size = Size(size.width, half.height))
+                drawRect(if (surfacePreview) scheme.primary else scheme.secondary,
+                    topLeft = Offset(0f, half.height), size = half)
+                drawRect(if (surfacePreview) scheme.surfaceContainerHighest else scheme.tertiary, topLeft = Offset(half.width, half.height), size = half)
             }
             if (selected) {
                 Box(
@@ -86,7 +89,7 @@ internal fun ThemeColorTile(
             style = MaterialTheme.typography.labelMedium,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = if (surfacePreview) 2 else 1,
             overflow = TextOverflow.Ellipsis
         )
     }

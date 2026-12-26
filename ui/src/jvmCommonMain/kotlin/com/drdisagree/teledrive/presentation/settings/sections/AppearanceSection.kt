@@ -1,5 +1,11 @@
 package com.drdisagree.teledrive.presentation.settings.sections
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.BatterySaver
@@ -40,6 +46,9 @@ import com.drdisagree.teledrive.presentation.settings.SettingsSwitchRow
 import com.drdisagree.teledrive.presentation.settings.SettingsUiState
 import com.drdisagree.teledrive.presentation.settings.SettingsViewModel
 import com.drdisagree.teledrive.presentation.settings.ThemeColorPicker
+import com.drdisagree.teledrive.presentation.theme.displayThemePalettes
+import com.drdisagree.teledrive.presentation.theme.systemDarkTheme
+import com.drdisagree.teledrive.presentation.theme.withDisplayPalette
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.language_labels
 import com.drdisagree.teledrive.resources.launcher_icon_labels
@@ -73,6 +82,13 @@ import com.drdisagree.teledrive.resources.settings_shows_hidden_collection_home
 import com.drdisagree.teledrive.resources.settings_theme
 import com.drdisagree.teledrive.resources.settings_tighter_list_rows_without
 import com.drdisagree.teledrive.resources.theme_color_labels
+import com.drdisagree.teledrive.resources.settings_display_palettes
+import com.drdisagree.teledrive.resources.palette_ocean
+import com.drdisagree.teledrive.resources.palette_mint
+import com.drdisagree.teledrive.resources.palette_sunset
+import com.drdisagree.teledrive.resources.palette_lavender
+import com.drdisagree.teledrive.resources.palette_rosewood
+import com.drdisagree.teledrive.resources.palette_amoled_black
 import com.drdisagree.teledrive.resources.theme_dark
 import com.drdisagree.teledrive.resources.theme_labels
 import com.drdisagree.teledrive.resources.theme_light
@@ -92,7 +108,19 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
     val iconOptions = LocalLauncherIconOptions.current
     val iconLabels = LauncherIcon.entries.zip(stringArrayResource(Res.array.launcher_icon_labels)).toMap()
     var showStyleDialog by remember { mutableStateOf(false) }
-    val colorLabels = ThemeColor.entries.zip(stringArrayResource(Res.array.theme_color_labels)).toMap()
+    val colorLabels = ThemeColor.entries.zip(stringArrayResource(Res.array.theme_color_labels)).toMap() + mapOf(
+        ThemeColor.OCEAN to stringResource(Res.string.palette_ocean),
+        ThemeColor.MINT to stringResource(Res.string.palette_mint),
+        ThemeColor.SUNSET to stringResource(Res.string.palette_sunset),
+        ThemeColor.LAVENDER to stringResource(Res.string.palette_lavender),
+        ThemeColor.ROSEWOOD to stringResource(Res.string.palette_rosewood),
+        ThemeColor.AMOLED_BLACK to stringResource(Res.string.palette_amoled_black)
+    )
+    val previewDark = when (prefs.theme) {
+        AppTheme.DARK -> true
+        AppTheme.LIGHT -> false
+        AppTheme.SYSTEM -> systemDarkTheme()
+    }
     val styleLabels = ThemeStyle.entries.zip(stringArrayResource(Res.array.theme_style_labels))
     val languageLabels = stringArrayResource(Res.array.language_labels)
     val languageOptions = remember(languageLabels) {
@@ -172,7 +200,12 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
                 labels = colorLabels,
                 selected = themeColor,
                 style = if (themeColor == ThemeColor.AUTO) ThemeStyle.VIBRANT else prefs.themeStyle,
-                onSelect = { choice -> viewModel.update { it.copy(themeColor = choice) } }
+                onSelect = { choice ->
+                    viewModel.update {
+                        if (choice == ThemeColor.AMOLED_BLACK) it.withDisplayPalette(choice)
+                        else it.copy(themeColor = choice)
+                    }
+                }
             )
         }
         add {
@@ -190,6 +223,29 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
         }
     }
     SettingsGroup(stringResource(Res.string.settings_group_display)) {
+        add {
+            Column {
+                Text(
+                    text = stringResource(Res.string.settings_display_palettes),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp)
+                )
+                ThemeColorPicker(
+                    colors = displayThemePalettes.keys.toList(),
+                    labels = colorLabels,
+                    selected = themeColor,
+                    style = prefs.themeStyle,
+                    previewDark = previewDark,
+                    surfacePreview = true,
+                    styleForColor = { displayThemePalettes.getValue(it) },
+                    matchesSelection = { choice ->
+                        choice == themeColor && prefs.themeStyle == displayThemePalettes[choice] &&
+                            (choice != ThemeColor.AMOLED_BLACK || (prefs.theme == AppTheme.DARK && !prefs.pureBlack))
+                    },
+                    onSelect = { choice -> viewModel.update { it.withDisplayPalette(choice) } }
+                )
+            }
+        }
         add {
             SettingsClickRow(
                 icon = Icons.Filled.Brightness6,

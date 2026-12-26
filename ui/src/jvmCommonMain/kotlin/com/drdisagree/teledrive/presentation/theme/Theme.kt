@@ -24,7 +24,8 @@ fun TeleDriveTheme(
             isDark = darkTheme,
             style = themeStyle.paletteStyle
         )
-    val colorScheme = if (darkTheme && pureBlack) baseScheme.toPureBlack() else baseScheme
+    val themedScheme = baseScheme.withReferenceBlack(themeColor, darkTheme)
+    val colorScheme = if (darkTheme && pureBlack) themedScheme.toPureBlack() else themedScheme
 
     PlatformThemeSideEffects(darkTheme)
 

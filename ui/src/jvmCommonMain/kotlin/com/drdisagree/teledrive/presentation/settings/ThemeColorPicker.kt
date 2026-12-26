@@ -21,6 +21,7 @@ import com.drdisagree.teledrive.presentation.settings.components.ThemeColorTile
 import com.drdisagree.teledrive.presentation.theme.paletteStyle
 import com.drdisagree.teledrive.presentation.theme.platformColorScheme
 import com.drdisagree.teledrive.presentation.theme.seedColor
+import com.drdisagree.teledrive.presentation.theme.withReferenceBlack
 import com.materialkolor.rememberDynamicColorScheme
 
 @Composable
@@ -29,10 +30,14 @@ fun ThemeColorPicker(
     labels: Map<ThemeColor, String>,
     selected: ThemeColor,
     style: ThemeStyle,
-    onSelect: (ThemeColor) -> Unit
+    onSelect: (ThemeColor) -> Unit,
+    previewDark: Boolean = true,
+    surfacePreview: Boolean = false,
+    styleForColor: (ThemeColor) -> ThemeStyle = { style },
+    matchesSelection: (ThemeColor) -> Boolean = { it == selected }
 ) {
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = colors.indexOf(selected).coerceAtLeast(0)
+        initialFirstVisibleItemIndex = colors.indexOfFirst(matchesSelection).coerceAtLeast(0)
     )
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         LazyRow(
@@ -46,9 +51,10 @@ fun ThemeColorPicker(
         ) {
             items(colors, key = { it.name }) { color ->
                 ThemeColorTile(
-                    scheme = previewScheme(color, style),
+                    scheme = previewScheme(color, styleForColor(color), previewDark),
                     label = labels[color].orEmpty(),
-                    selected = color == selected,
+                    selected = matchesSelection(color),
+                    surfacePreview = surfacePreview,
                     onClick = { onSelect(color) }
                 )
             }
@@ -58,10 +64,13 @@ fun ThemeColorPicker(
 }
 
 @Composable
-private fun previewScheme(color: ThemeColor, style: ThemeStyle): ColorScheme =
-    (if (color == ThemeColor.AUTO) platformColorScheme(true) else null)
+private fun previewScheme(color: ThemeColor, style: ThemeStyle, dark: Boolean): ColorScheme {
+    val isDark = dark || color == ThemeColor.AMOLED_BLACK
+    val scheme = (if (color == ThemeColor.AUTO) platformColorScheme(isDark) else null)
         ?: rememberDynamicColorScheme(
             seedColor = color.seedColor,
-            isDark = true,
+            isDark = isDark,
             style = style.paletteStyle
         )
+    return scheme.withReferenceBlack(color, isDark)
+}
