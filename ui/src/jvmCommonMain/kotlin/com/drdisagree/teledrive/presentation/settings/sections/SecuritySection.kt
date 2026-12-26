@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.presentation.common.UiText
 import com.drdisagree.teledrive.presentation.components.ChoiceDialog
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceOwnerGate
+import com.drdisagree.teledrive.presentation.platform.LocalHiddenFilesGate
+import com.drdisagree.teledrive.presentation.platform.requestHiddenFilesLockChange
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.settings.KeyBackupDialog
 import com.drdisagree.teledrive.presentation.settings.KeyHint
@@ -41,6 +43,9 @@ import com.drdisagree.teledrive.presentation.settings.components.KeyBackupWarnin
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.lock_timeout_labels
 import com.drdisagree.teledrive.resources.settings_app_lock
+import com.drdisagree.teledrive.resources.settings_hidden_files_lock
+import com.drdisagree.teledrive.resources.settings_hidden_files_lock_summary
+import com.drdisagree.teledrive.resources.settings_turn_off_hidden_files_lock
 import com.drdisagree.teledrive.resources.settings_auto_lock
 import com.drdisagree.teledrive.resources.settings_block_screenshots
 import com.drdisagree.teledrive.resources.settings_block_screenshots_app_lock
@@ -73,6 +78,8 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
     val encryptionOffMessage = UiText.Resource(Res.string.settings_encryption_stays_off)
     val prefs = state.preferences
     val deviceOwnerGate = LocalDeviceOwnerGate.current
+    val hiddenFilesGate = LocalHiddenFilesGate.current
+    val hiddenLockTitle = stringResource(Res.string.settings_turn_off_hidden_files_lock)
     val keyBackupWorking by viewModel.keyBackupWorking.collectAsStateWithLifecycle()
     val lockPromptTitle = stringResource(Res.string.settings_turn_off_app_lock)
     val lockPromptSubtitle = stringResource(Res.string.settings_confirm_removing_lock)
@@ -193,6 +200,27 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
                             }
                         ) {
                             viewModel.update { it.copy(appLockEnabled = false) }
+                        }
+                    }
+                }
+            )
+        }
+        add(visible = hiddenFilesGate != null) {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Lock,
+                title = stringResource(Res.string.settings_hidden_files_lock),
+                subtitle = stringResource(Res.string.settings_hidden_files_lock_summary),
+                checked = prefs.hiddenFilesLockEnabled,
+                onChange = { value ->
+                    hiddenFilesGate?.let { gate ->
+                        requestHiddenFilesLockChange(
+                            enabled = value,
+                            gate = gate,
+                            title = hiddenLockTitle,
+                            subtitle = lockPromptSubtitle,
+                            onDenied = { error -> error?.let { viewModel.notify(UiText.Plain(it)) } }
+                        ) { enabled ->
+                            viewModel.update { it.copy(hiddenFilesLockEnabled = enabled) }
                         }
                     }
                 }

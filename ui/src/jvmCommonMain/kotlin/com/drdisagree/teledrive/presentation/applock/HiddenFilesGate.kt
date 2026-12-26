@@ -34,11 +34,15 @@ import com.drdisagree.teledrive.resources.hidden_files_verify_biometric
 import com.drdisagree.teledrive.resources.lock_unlock
 import org.jetbrains.compose.resources.stringResource
 
-/** Compose the hidden collection only after a fresh biometric success. */
+/** Compose the hidden collection only after successful device-lock verification or an explicitly unsecured device. */
 @Composable
-internal fun HiddenFilesGate(onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun HiddenFilesGate(
+    onBack: () -> Unit,
+    lockEnabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
     val gate = LocalHiddenFilesGate.current
-    if (gate == null) {
+    if (!lockEnabled || gate == null) {
         content()
         return
     }

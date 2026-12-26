@@ -31,7 +31,7 @@ import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.presentation.applock.requireDeviceOwner
-import com.drdisagree.teledrive.presentation.applock.requireHiddenFilesBiometric
+import com.drdisagree.teledrive.presentation.applock.requireHiddenFilesDeviceLock
 import com.drdisagree.teledrive.presentation.common.openLink
 import com.drdisagree.teledrive.presentation.common.shareLocalFiles
 import com.drdisagree.teledrive.presentation.components.FileSystemFolderPickerDialog
@@ -206,7 +206,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
 
     val hiddenFilesGate = remember(activity, context) {
         DeviceOwnerGate { title, subtitle, onDenied, onConfirmed ->
-            requireHiddenFilesBiometric(
+            requireHiddenFilesDeviceLock(
                 activity = activity as? FragmentActivity,
                 title = title,
                 subtitle = subtitle,

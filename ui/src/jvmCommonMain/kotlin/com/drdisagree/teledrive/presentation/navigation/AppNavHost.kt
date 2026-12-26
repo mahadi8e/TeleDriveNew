@@ -12,6 +12,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.drdisagree.teledrive.domain.repository.SettingsRepository
+import org.koin.compose.koinInject
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.album_not_in_folder
 import com.drdisagree.teledrive.resources.collection_favorites_title
@@ -239,10 +242,16 @@ fun AppNavHost(
                 )
             }
             if (entry.toRoute<Route.Collection>().type == CollectionType.HIDDEN.name) {
-                HiddenFilesGate(
-                    onBack = { navController.popBackStackOnce() },
-                    content = collectionContent
-                )
+                val settingsRepository = koinInject<SettingsRepository>()
+                val preferences by settingsRepository.preferences.collectAsStateWithLifecycle(initialValue = null)
+                // Do not compose hidden content before the persisted lock preference is known.
+                preferences?.let { prefs ->
+                    HiddenFilesGate(
+                        onBack = { navController.popBackStackOnce() },
+                        lockEnabled = prefs.hiddenFilesLockEnabled,
+                        content = collectionContent
+                    )
+                }
             } else {
                 collectionContent()
             }

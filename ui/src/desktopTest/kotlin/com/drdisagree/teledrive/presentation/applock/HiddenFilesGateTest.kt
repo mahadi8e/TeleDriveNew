@@ -50,6 +50,28 @@ class HiddenFilesGateTest {
     }
 
     @Test
+    fun unsecuredPhoneOpensCollectionWithoutAnAuthenticationPrompt() {
+        val gate = DeviceOwnerGate { _, _, _, onConfirmed -> onConfirmed() }
+        rule.setContent {
+            CompositionLocalProvider(LocalHiddenFilesGate provides gate) {
+                HiddenFilesGate(onBack = {}) { Text("private file fixture") }
+            }
+        }
+        rule.onNodeWithText("private file fixture").assertExists()
+    }
+
+    @Test
+    fun disabledHiddenLockNeverShowsAuthenticationPrompt() {
+        val gate = DeviceOwnerGate { _, _, _, _ -> error("disabled lock requested authentication") }
+        rule.setContent {
+            CompositionLocalProvider(LocalHiddenFilesGate provides gate) {
+                HiddenFilesGate(onBack = {}, lockEnabled = false) { Text("private file fixture") }
+            }
+        }
+        rule.onNodeWithText("private file fixture").assertExists()
+    }
+
+    @Test
     fun desktopCollectionRemainsUnchanged() {
         rule.setContent {
             CompositionLocalProvider(LocalHiddenFilesGate provides null) {

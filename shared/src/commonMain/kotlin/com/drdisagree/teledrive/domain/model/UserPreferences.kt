@@ -21,6 +21,7 @@ data class UserPreferences(
     val trashAutoClearDays: Int = 30,
 
     val appLockEnabled: Boolean = false,
+    val hiddenFilesLockEnabled: Boolean = true,
     val blockScreenCapture: Boolean = false,
     val autoLockTimeoutMinutes: Int = 5,
     val encryptFiles: Boolean = false,

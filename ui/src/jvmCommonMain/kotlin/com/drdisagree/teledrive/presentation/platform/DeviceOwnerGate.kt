@@ -17,7 +17,23 @@ val LocalDeviceOwnerGate = staticCompositionLocalOf<DeviceOwnerGate> {
     error("DeviceOwnerGate is not provided")
 }
 
-/** Null on desktop; Android provides a fail-closed, biometric-only gate. */
+/** Null on desktop; Android checks the configured system lock and denies on verification errors. */
 val LocalHiddenFilesGate = staticCompositionLocalOf<DeviceOwnerGate?> {
     error("HiddenFilesGate is not provided")
+}
+
+/** Enabling is immediate; disabling must be confirmed by the configured device lock. */
+internal fun requestHiddenFilesLockChange(
+    enabled: Boolean,
+    gate: DeviceOwnerGate,
+    title: String,
+    subtitle: String,
+    onDenied: (String?) -> Unit,
+    onChanged: (Boolean) -> Unit
+) {
+    if (enabled) {
+        onChanged(true)
+    } else {
+        gate.require(title, subtitle, onDenied) { onChanged(false) }
+    }
 }
