@@ -1,6 +1,15 @@
 package com.drdisagree.teledrive.presentation.navigation
 
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.drdisagree.teledrive.presentation.applock.HiddenFilesAuthorization
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
@@ -51,6 +60,26 @@ fun AppNavHost(
 ) {
     val currentEntry by navController.currentBackStackEntryAsState()
     LaunchedEffect(currentEntry) { tabSwitch.end() }
+    // A hidden navigation subtree shares one in-memory authorization, never
+    // saved across a process restart or a departure to a regular destination.
+    val hiddenId = currentEntry?.hiddenSessionId()
+    val authorization = remember(hiddenId) { HiddenFilesAuthorization() }
+    val session = rememberUpdatedState(hiddenId?.let { HiddenRouteSession(it, authorization) })
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, authorization) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> authorization.onStarted()
+                Lifecycle.Event.ON_STOP -> authorization.onStopped()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            authorization.invalidate()
+        }
+    }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     NavHost(
         navController = navController,
@@ -133,38 +162,46 @@ fun AppNavHost(
             }
         }
         composable<Route.Files> { entry ->
+            val filesRoute = entry.toRoute<Route.Files>()
+            val hiddenSessionId = filesRoute.hiddenSessionId
+            GuardHiddenDestination(hiddenSessionId, session.value, { navController.popBackStackOnce() }) {
             UnderBottomBar {
-                val filesRoute = entry.toRoute<Route.Files>()
                 val isRoot = filesRoute.folderId == null
                 FilesScreen(
                     focusFileId = filesRoute.focusFileId,
-                    onOpenFolder = { navController.navigateOnce(Route.Files(it)) },
+                    onOpenFolder = { navController.navigateOnce(Route.Files(it, hiddenSessionId = hiddenSessionId)) },
                     onOpenCrumb = { folderId ->
-                        val route = Route.Files(folderId)
+                        val route = Route.Files(folderId, hiddenSessionId = hiddenSessionId)
                         if (!navController.popBackStack(route, inclusive = false)) {
                             navController.navigateOnce(route)
                         }
                     },
                     onOpenFile = { id, sequence ->
-                        navController.navigateOnce(sequence.routeFor(id))
+                        navController.navigateOnce(sequence.routeFor(id).copy(hiddenSessionId = hiddenSessionId))
                     },
-                    onOpenSearch = { folderId -> navController.navigateOnce(Route.Search(folderId = folderId)) },
-                    onOpenHiddenFiles = { navController.navigateOnce(Route.Collection(CollectionType.HIDDEN.name)) },
+                    onOpenSearch = { folderId -> navController.navigateOnce(Route.Search(folderId = folderId, hiddenSessionId = hiddenSessionId)) },
+                    onOpenHiddenFiles = {
+                        val root = Route.Collection(CollectionType.HIDDEN.name)
+                        if (hiddenSessionId == null || !navController.popBackStack(root, inclusive = false)) {
+                            navController.navigateOnce(root)
+                        }
+                    },
                     onNewNote = { folderId ->
-                        navController.navigateOnce(Route.NoteEditor(folderId = folderId))
+                        navController.navigateOnce(Route.NoteEditor(folderId = folderId, hiddenSessionId = hiddenSessionId))
                     },
                     onEditNote = { fileId, title ->
                         navController.navigateOnce(
-                            Route.NoteEditor(fileId = fileId, title = title)
+                            Route.NoteEditor(fileId = fileId, title = title, hiddenSessionId = hiddenSessionId)
                         )
                     },
-                    onBack = if (isRoot) null else ({ navController.popBackStackOnce() }),
+                    onBack = if (isRoot && hiddenSessionId == null) null else ({ navController.popBackStackOnce() }),
                     onReplaceFolder = { survivorId ->
-                        navController.navigate(Route.Files(survivorId)) {
+                        navController.navigate(Route.Files(survivorId, hiddenSessionId = hiddenSessionId)) {
                             popUpTo(filesRoute) { inclusive = true }
                         }
                     }
                 )
+            }
             }
         }
         composable<Route.Gallery> {
@@ -208,57 +245,53 @@ fun AppNavHost(
             exitTransition = { NavigationTransitions.fadeThroughExit() },
             popEnterTransition = { NavigationTransitions.fadeThroughEnter() },
             popExitTransition = { NavigationTransitions.previewExit() }
-        ) {
-            LocalPlatformScreens.current.Preview(
-                onBack = { navController.popBackStackOnce() },
-                onEditNote = { fileId, title ->
-                    navController.navigateOnce(
-                        Route.NoteEditor(fileId = fileId, title = title)
-                    )
-                }
-            )
+        ) { entry ->
+            val hiddenSessionId = entry.toRoute<Route.Preview>().hiddenSessionId
+            GuardHiddenDestination(hiddenSessionId, session.value, { navController.popBackStackOnce() }) {
+                LocalPlatformScreens.current.Preview(
+                    onBack = { navController.popBackStackOnce() },
+                    onEditNote = { fileId, title ->
+                        navController.navigateOnce(
+                            Route.NoteEditor(fileId = fileId, title = title, hiddenSessionId = hiddenSessionId)
+                        )
+                    }
+                )
+            }
         }
         composable<Route.Transfers> {
             TransfersScreen(onBack = { navController.popBackStackOnce() })
         }
-        composable<Route.Search> {
-            SearchScreen(
-                onBack = { navController.popBackStackOnce() },
-                onOpenFile = { id, sequence ->
-                    navController.navigateOnce(sequence.routeFor(id))
-                },
-                onOpenFolder = { folderId, fileId ->
-                    navController.navigateOnce(Route.Files(folderId, fileId))
-                }
-            )
+        composable<Route.Search> { entry ->
+            val hiddenSessionId = entry.toRoute<Route.Search>().hiddenSessionId
+            GuardHiddenDestination(hiddenSessionId, session.value, { navController.popBackStackOnce() }) {
+                SearchScreen(
+                    onBack = { navController.popBackStackOnce() },
+                    onOpenFile = { id, sequence ->
+                        navController.navigateOnce(sequence.routeFor(id).copy(hiddenSessionId = hiddenSessionId))
+                    },
+                    onOpenFolder = { folderId, fileId ->
+                        navController.navigateOnce(Route.Files(folderId, fileId, hiddenSessionId))
+                    }
+                )
+            }
         }
         composable<Route.Collection> { entry ->
-            val collectionContent: @Composable () -> Unit = {
+            val hiddenSessionId = entry.hiddenSessionId()
+            GuardHiddenDestination(hiddenSessionId, session.value, { navController.popBackStackOnce() }) {
                 CollectionScreen(
                     onBack = { navController.popBackStackOnce() },
                     onOpenFile = { id, sequence ->
-                        navController.navigateOnce(sequence.routeFor(id))
+                        navController.navigateOnce(sequence.routeFor(id).copy(hiddenSessionId = hiddenSessionId))
                     },
-                    onOpenFolder = { navController.navigateOnce(Route.Files(it)) }
+                    onOpenFolder = { navController.navigateOnce(Route.Files(it, hiddenSessionId = hiddenSessionId)) }
                 )
             }
-            if (entry.toRoute<Route.Collection>().type == CollectionType.HIDDEN.name) {
-                val settingsRepository = koinInject<SettingsRepository>()
-                val preferences by settingsRepository.preferences.collectAsStateWithLifecycle(initialValue = null)
-                // Do not compose hidden content before the persisted lock preference is known.
-                preferences?.let { prefs ->
-                    HiddenFilesGate(
-                        onBack = { navController.popBackStackOnce() },
-                        lockEnabled = prefs.hiddenFilesLockEnabled,
-                        content = collectionContent
-                    )
-                }
-            } else {
-                collectionContent()
-            }
         }
-        composable<Route.NoteEditor> {
-            NoteEditorScreen(onBack = { navController.popBackStackOnce() })
+        composable<Route.NoteEditor> { entry ->
+            val hiddenSessionId = entry.toRoute<Route.NoteEditor>().hiddenSessionId
+            GuardHiddenDestination(hiddenSessionId, session.value, { navController.popBackStackOnce() }) {
+                NoteEditorScreen(onBack = { navController.popBackStackOnce() })
+            }
         }
         composable<Route.Channels> {
             ChannelsScreen(onBack = { navController.popBackStackOnce() })
@@ -300,6 +333,45 @@ fun AppNavHost(
         composable<Route.Proxy> {
             ProxyScreen(onBack = { navController.popBackStackOnce() })
         }
+    }
+}
+
+private data class HiddenRouteSession(val id: String, val authorization: HiddenFilesAuthorization)
+
+private fun NavBackStackEntry.hiddenSessionId(): String? = when {
+    destination.hasRoute(Route.Collection::class) ->
+        if (toRoute<Route.Collection>().type == CollectionType.HIDDEN.name) id else null
+    destination.hasRoute(Route.Files::class) -> toRoute<Route.Files>().hiddenSessionId
+    destination.hasRoute(Route.Preview::class) -> toRoute<Route.Preview>().hiddenSessionId
+    destination.hasRoute(Route.Search::class) -> toRoute<Route.Search>().hiddenSessionId
+    destination.hasRoute(Route.NoteEditor::class) -> toRoute<Route.NoteEditor>().hiddenSessionId
+    else -> null
+}
+
+@Composable
+private fun GuardHiddenDestination(
+    hiddenSessionId: String?,
+    session: HiddenRouteSession?,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    if (hiddenSessionId == null) {
+        content()
+        return
+    }
+
+    // An outgoing hidden destination may still be composed during navigation.
+    // Never show it after its session is no longer the active one.
+    val authorization = session?.takeIf { it.id == hiddenSessionId }?.authorization ?: return
+    val settingsRepository = koinInject<SettingsRepository>()
+    val preferences by settingsRepository.preferences.collectAsStateWithLifecycle(initialValue = null)
+    preferences?.let { prefs ->
+        HiddenFilesGate(
+            onBack = onBack,
+            lockEnabled = prefs.hiddenFilesLockEnabled,
+            authorization = authorization,
+            content = content
+        )
     }
 }
 
