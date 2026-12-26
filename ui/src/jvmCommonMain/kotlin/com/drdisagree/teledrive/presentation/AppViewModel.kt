@@ -76,6 +76,8 @@ class AppViewModel(
     @Volatile
     private var driveReady = false
     private var following: Job? = null
+    private var updateCheckJob: Job? = null
+    private val foregroundUpdateGate = ForegroundUpdateCheckGate()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val glassPaused: Flow<Boolean> = settingsRepository.preferences
@@ -111,7 +113,7 @@ class AppViewModel(
             val started = telegramAuthRepository.startFromStoredCredentials()
             if (started is AppResult.Failure) _sessionBroken.value = true
         }
-        checkForUpdate()
+        if (!updateChecker.checkOnForeground) checkForUpdate()
         updateNotices.found
             .onEach { release -> _pendingUpdate.value = release }
             .launchIn(viewModelScope)
@@ -167,6 +169,7 @@ class AppViewModel(
 
     fun onAppStarted() {
         viewModelScope.launch { appLockManager.onAppStarted() }
+        if (updateChecker.checkOnForeground) checkForUpdate()
         if (driveReady) {
             viewModelScope.launch { syncRepository.catchUpWithRemote() }
             startFollowing()
@@ -184,20 +187,25 @@ class AppViewModel(
     }
 
     /**
-     * Automatic checks run at most once a day and only while the user left
-     * "Check automatically" on; [force] is for the notification tap and other
-     * explicit manual checks, which always ask now.
+     * Android checks whenever it enters the foreground, independently of the
+     * daily background worker. A short per-process cooldown avoids duplicate
+     * requests during quick app switches. Desktop keeps its daily check.
      */
     fun checkForUpdate(force: Boolean = false) {
-        viewModelScope.launch {
+        if (updateCheckJob?.isActive == true) return
+        updateCheckJob = viewModelScope.launch {
             val prefs = settingsRepository.preferences.first()
             if (!prefs.onboardingComplete) return@launch
             if (!force && !prefs.updateCheckEnabled) return@launch
-            val elapsed = System.currentTimeMillis() - prefs.lastUpdateCheckAt
-            if (!force && elapsed < UPDATE_CHECK_INTERVAL_MS) return@launch
 
-            // Stamp the attempt even on failure so an unreachable endpoint is
-            // not retried on every cold start.
+            if (updateChecker.checkOnForeground) {
+                if (!force && _pendingUpdate.value != null) return@launch
+                if (!foregroundUpdateGate.tryBegin(force)) return@launch
+            } else {
+                val elapsed = System.currentTimeMillis() - prefs.lastUpdateCheckAt
+                if (!force && elapsed < UPDATE_CHECK_INTERVAL_MS) return@launch
+            }
+
             settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
             val release = updateChecker.newerRelease().getOrElse { return@launch }
             if (!force && release?.version == prefs.skippedUpdateVersion) return@launch
